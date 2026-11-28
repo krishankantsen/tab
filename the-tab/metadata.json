@@ -1,0 +1,8 @@
+{
+  "name": "The Tab",
+  "description": "Print your 2026 subscription and micro-spend thermal receipt, slash what you don't need, and see the 10-year cost of your digital life.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
