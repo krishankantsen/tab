@@ -520,14 +520,15 @@ export default function App() {
         </div>
 
         <RealityCheck metrics={metrics} hourlyRate={hourlyRate} />
-        <RenewalPlanner items={items} monthly={metrics.activeMonthly} />
+        <SubscriptionAudit items={items} />
+        <RenewalPlanner items={items} /> monthly={metrics.activeMonthly} />
         <SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} />
       </main>
 
       <footer className="border-t border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-8 flex flex-wrap items-center justify-between gap-4 text-xs text-mute">
           <span className="font-display text-xl tracking-wide text-paper">THE TAB</span>
-          <span>Runs entirely in your browser. We never see your list.</span>
+          <span>Your tab is stored locally. Optional audits send selected subscription details to our server.</span>
           <span>10-year figures assume 8% annual compounding. Math, not financial advice.</span>
         </div>
       </footer>
@@ -711,5 +712,31 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
       </div>)}
       {active.length === 0 && <p className="text-sm text-mute">Select subscriptions first.</p>}
     </div>
+  </section>;
+}
+
+/** Explicitly submit subscription names and monthly costs to the first-party audit endpoint. */
+function SubscriptionAudit({ items }: { items: TabItem[] }) {
+  type Suggestion = { category: string; message: string; services: string[]; potentialMonthly: number };
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function audit() {
+    setBusy(true); setError(''); setSuggestions(null);
+    try {
+      const response = await fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items.filter(item => !item.cut).map(item => ({ name: item.name, category: item.category, monthly: toMonthlyCost(item.price, item.frequency) })) }) });
+      if (!response.ok) throw new Error('Audit unavailable');
+      const result = await response.json();
+      setSuggestions(result.suggestions);
+    } catch { setError('Could not complete the audit. Please try again.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="mt-16 border-t border-line pt-12 space-y-4" aria-labelledby="audit-title">
+    <h2 id="audit-title" className="font-display text-5xl sm:text-7xl">AUDIT YOUR TAB.</h2>
+    <p className="text-sm text-mute">Find subscriptions in overlapping categories. This rule-based review sends active subscription names, categories and monthly costs to our server only when requested.</p>
+    <button type="button" disabled={busy} onClick={audit} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-50">{busy ? 'Reviewing…' : 'Run subscription audit'}</button>
+    {error && <p role="alert">{error}</p>}
+    {suggestions?.length === 0 && <p>No overlapping categories found.</p>}
+    {suggestions?.map(suggestion => <article key={suggestion.category} className="border border-line rounded-lg p-4 bg-ink-2"><h3 className="font-bold">{suggestion.services.join(' · ')}</h3><p className="text-sm text-mute">{suggestion.message}</p><p className="text-lime">Example savings if the cheapest service is cancelled: {formatCurrency(suggestion.potentialMonthly)}/mo</p></article>)}
   </section>;
 }
