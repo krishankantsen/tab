@@ -1,3 +1,4 @@
+import { signIn, signOut } from 'next-auth/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Scissors } from 'lucide-react';
 import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
@@ -86,7 +87,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export default function App({ guest = false }: { guest?: boolean }) {
+export default function App({ guest = false, profile, onSignup }: { guest?: boolean; profile?: { name?: string | null; email?: string | null } | null; onSignup?: () => void }) {
   const initial = useMemo(() => loadInitialState(), []);
 
   const [customerName, setCustomerName] = useState(initial.customerName);
@@ -328,11 +329,11 @@ export default function App({ guest = false }: { guest?: boolean }) {
 
   return (
     <div id="top" className="min-h-screen text-paper">
-      <Header onHome={() => { if (guest) window.location.assign("/"); else navigate("overview"); }} onAccount={() => { if (guest) window.location.assign("/api/auth/signin?callbackUrl=" + encodeURIComponent("/?currency=" + currency)); else navigate("account"); }} />
+      <Header guest={guest} profile={profile} onHome={() => { if (guest) window.location.assign("/"); else navigate("overview"); }} onAccount={() => { if (guest) onSignup?.(); else navigate("account"); }} />
       <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => guest ? id === 'subscriptions' || id === 'receipt' : id !== 'account').map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
-        {guest && <aside className="guest-upgrade"><div><strong>Your free receipt</strong><p>Create, print and download without an account. Sign up to unlock savings, renewals and cloud backup.</p></div><a className="account-button" href={'/api/auth/signin?callbackUrl=' + encodeURIComponent('/?currency=' + currency)}>Get a free account</a></aside>}
+        {guest && <aside className="guest-upgrade"><div><strong>Your free receipt</strong><p>Create, print and download without an account. Sign up to unlock savings, renewals and cloud backup.</p></div><button className="account-button" onClick={onSignup}>Get a free account</button></aside>}
         {/* Shared link banner */}
         {fromSharedLink && (
           <div
@@ -777,7 +778,7 @@ function CloudControls() {
         <span className="account-status">{sessionState === 'loading' ? 'Checking' : sessionState === 'error' ? 'Unavailable' : profile ? 'Signed in' : 'Guest'}</span>
       </div>
       <div className="account-actions">
-        {sessionState === 'ready' && (profile ? <a className="account-button" href="/api/auth/signout">Sign out</a> : <a className="account-button primary" href="/api/auth/signin">Continue with Google</a>)}
+        {sessionState === 'ready' && (profile ? <button className="account-button" onClick={() => void signOut({redirectTo:"/"})}>Sign out</button> : <button className="account-button primary" onClick={() => void signIn("google", {redirectTo:"/?currency=" + currency})}>Continue with Google</button>)}
         {sessionState === 'error' && <button className="account-button" onClick={() => window.location.reload()}>Retry connection</button>}
       </div>
       <p>Google manages your account name, email and sign-in security.</p>
