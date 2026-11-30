@@ -431,7 +431,7 @@ export function CatalogPanel({
                     const isCut = Boolean(activeEntry?.cut);
                     const currentPrice = activeEntry ? activeEntry.price : item.price;
                     const monthlyEq = toMonthlyCost(currentPrice, item.frequency);
-                    const bigSpender = monthlyEq >= 50;
+                    const bigSpender = false;
 
                     return (
                       <div
