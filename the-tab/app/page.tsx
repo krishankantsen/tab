@@ -53,10 +53,10 @@ export default function Page() {
         <div className="demo-printer" aria-hidden="true"><span/></div>
         <div className="thermal-paper landing-paper">
           <header className="demo-receipt-heading"><h2>THE TAB</h2><p>2026 DIGITAL LIFE AUDIT</p></header>
-          <div className="demo-meta"><span>NAME: GUEST</span><span>EXAMPLE</span><span>WAGE: ₹480/HR</span><span>8 ACTIVE</span></div>
+          <div className="demo-meta"><span>NAME: GUEST</span><span>EXAMPLE</span><span>WAGE: ₹480/HR</span><span>4 ACTIVE</span></div>
           <div className="demo-rule"/><div className="landing-line demo-muted"><span>ITEM</span><span>MONTHLY</span></div>
-          {[['AI CHAT PRO','1,999.00'],['LOCAL GYM MEMBERSHIP','1,500.00'],['ICLOUD+ 2TB','749.00'],['NETFLIX AD-FREE','499.00'],['YOUTUBE PREMIUM','149.00'],['SWIGGY ONE','149.00'],['SPOTIFY PREMIUM','139.00'],['AMAZON PRIME','124.92']].map(([name,price]) => <div className="landing-line" key={name}><span>{name}</span><strong>₹{price}</strong></div>)}
-          <div className="demo-rule"/><div className="landing-line demo-burn"><strong>MONTHLY BURN</strong><strong>₹5,308.92</strong></div><div className="landing-line"><span>ANNUAL TOTAL</span><strong>₹63,707.04</strong></div><div className="landing-line demo-red"><span>10-YR COST (8% INV)</span><strong>₹9,71,245</strong></div><div className="landing-line"><span>WORK TIME / YEAR</span><span>16.6 DAYS</span></div>
+          {[['AI CHAT PRO','1,999.00'],['NETFLIX AD-FREE','499.00'],['SPOTIFY PREMIUM','139.00'],['ICLOUD+ 2TB','749.00']].map(([name,price]) => <div className="landing-line" key={name}><span>{name}</span><strong>₹{price}</strong></div>)}
+          <div className="demo-rule"/><div className="landing-line demo-burn"><strong>MONTHLY BURN</strong><strong>₹3,386.00</strong></div><div className="landing-line"><span>ANNUAL TOTAL</span><strong>₹40,632.00</strong></div><div className="landing-line demo-red"><span>10-YR COST (8% INV)</span><strong>₹6,19,455</strong></div><div className="landing-line"><span>WORK TIME / YEAR</span><span>10.6 DAYS</span></div>
           <div className="demo-rule"/><div className="demo-muted">BIGGEST OFFENDER</div><div className="landing-line"><strong>AI CHAT PRO</strong><strong>₹1,999/MO</strong></div><div className="demo-rule"/>
           <div className="demo-verdict"><strong>QUIETLY SUBSCRIBED</strong></div><p className="demo-caption">Small recurring charges add up faster than you think.</p>
           <svg className="demo-barcode" viewBox="0 0 240 32" aria-hidden="true">{Array.from({length:65},(_,i)=><rect key={i} x={i*3.65} y="0" width={i%4===0?2.8:1.3} height="32" fill="currentColor"/>)}</svg><p className="demo-caption demo-muted">REF-2026-DRIP · KEEP FOR YOUR RECORDS</p>
