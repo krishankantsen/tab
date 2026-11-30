@@ -520,13 +520,15 @@ export default function App() {
         </div>
 
         <RealityCheck metrics={metrics} hourlyRate={hourlyRate} />
+        <SubscriptionAudit items={items} />
+        <RenewalPlanner items={items} /> monthly={metrics.activeMonthly} />
         <SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} />
       </main>
 
       <footer className="border-t border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-8 flex flex-wrap items-center justify-between gap-4 text-xs text-mute">
           <span className="font-display text-xl tracking-wide text-paper">THE TAB</span>
-          <span>Runs entirely in your browser. We never see your list.</span>
+          <span>Your tab is stored locally. Optional audits send selected subscription details to our server.</span>
           <span>10-year figures assume 8% annual compounding. Math, not financial advice.</span>
         </div>
       </footer>
@@ -622,4 +624,119 @@ function SavingsLab({ items, monthly, saved, hourlyRate }: { items: TabItem[]; m
       </div>
     </section>
   );
+}
+
+
+/** Local renewal tracking and monthly spending snapshots; no background notification service. */
+function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number }) {
+  type Renewal = { date: string; trial: boolean };
+  type History = Record<string, number>;
+  const key = 'tab-renewals-v1-' + currency;
+  const historyKey = 'tab-history-v1-' + currency;
+  function read<T>(storageKey: string, fallback: T): T {
+    try { return JSON.parse(localStorage.getItem(storageKey) ?? 'null') ?? fallback; } catch { return fallback; }
+  }
+  const [renewals, setRenewals] = useState<Record<string, Renewal>>(() => read(key, {}));
+  const [history, setHistory] = useState<History>(() => read(historyKey, {}));
+  const [notice, setNotice] = useState('');
+  const today = new Date();
+  const dateKey = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  const todayKey = dateKey(today);
+  const monthKey = todayKey.slice(0, 7);
+  const active = items.filter(item => !item.cut);
+  const upcoming = active.flatMap(item => {
+    const renewal = renewals[item.id];
+    if (!renewal?.date) return [];
+    const days = Math.round((Date.parse(renewal.date + 'T00:00:00Z') - Date.parse(todayKey + 'T00:00:00Z')) / 86400000);
+    return [{ item, renewal, days }];
+  }).sort((a, b) => a.days - b.days);
+  const due = upcoming.filter(entry => entry.days >= 0 && entry.days <= 30);
+  const dueTotal = due.reduce((sum, entry) => sum + entry.item.price, 0);
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(renewals)); } catch { setNotice('Renewal storage unavailable.'); }
+  }, [key, renewals]);
+  useEffect(() => {
+    try { localStorage.setItem(historyKey, JSON.stringify(history)); } catch { setNotice('History storage unavailable.'); }
+  }, [historyKey, history]);
+  function update(id: string, patch: Partial<Renewal>) {
+    setRenewals(previous => ({ ...previous, [id]: { date: '', trial: false, ...previous[id], ...patch } }));
+  }
+  function saveSnapshot() {
+    setHistory(previous => ({ ...previous, [monthKey]: monthly }));
+    setNotice('Monthly snapshot saved.');
+  }
+  function exportCalendar() {
+    const escapeText = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Tab//Renewals//EN'];
+    for (const { item, renewal } of upcoming) {
+      lines.push('BEGIN:VEVENT', 'UID:' + encodeURIComponent(item.id) + '-' + renewal.date + '@the-tab', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + renewal.date.replace(/-/g, ''), 'SUMMARY:' + escapeText(item.name + (renewal.trial ? ' trial expires' : ' renewal')), 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Subscription reminder', 'END:VALARM', 'END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'the-tab-renewals.ics';
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const field = 'rounded-md border border-line bg-ink px-2 py-2 text-paper w-full min-w-0';
+  return <section id="renewals" className="mt-16 pt-12 border-t border-line scroll-mt-24" aria-labelledby="renewals-title">
+    <p className="text-xs uppercase tracking-widest font-bold text-lime">Stay ahead of the next charge</p>
+    <h2 id="renewals-title" className="font-display text-5xl sm:text-7xl mt-2">THE RENEWAL DESK.</h2>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+      <article className="rounded-lg border-2 border-line bg-ink-2 p-5 space-y-4 min-w-0">
+        <h3 className="font-display text-3xl">UPCOMING PAYMENTS</h3>
+        <p className="font-display text-4xl text-lime">{formatCurrency(dueTotal)}</p>
+        <p className="text-xs text-mute">{due.length} recorded next payments or trial expiries within 30 days. Does not include repeated charges.</p>
+        {upcoming.map(({ item, renewal, days }) => <div key={item.id} className="flex justify-between gap-3 border-b border-line pb-2 text-sm"><span>{item.name} · {renewal.trial ? 'Trial ends' : 'Renews'}</span><span className={days <= 3 ? 'text-lime font-bold' : 'text-mute'}>{days < 0 ? 'Overdue' : days === 0 ? 'Today' : 'In ' + days + ' days'}</span></div>)}
+        {upcoming.length === 0 && <p className="text-sm text-mute">Add renewal dates below to get started.</p>}
+        <button type="button" disabled={!upcoming.length} onClick={exportCalendar} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-40">Export calendar reminders</button>
+        <p className="text-xs text-mute">Import the calendar file into your calendar app. Reminder delivery depends on that app. Dates are manually maintained.</p>
+      </article>
+      <article className="rounded-lg border-2 border-line bg-ink-2 p-5 space-y-4 min-w-0">
+        <h3 className="font-display text-3xl">MONTHLY HISTORY</h3>
+        <p className="text-sm text-mute">Save a snapshot of your current monthly subscription cost. Saving again replaces this month's snapshot.</p>
+        <button type="button" onClick={saveSnapshot} className="rounded-md bg-lime text-ink font-bold px-4 py-2">Save monthly report</button>
+        {Object.entries(history).sort(([a], [b]) => b.localeCompare(a)).map(([month, amount]) => <div key={month} className="flex justify-between gap-2 border-b border-line pb-2 text-sm"><span>{month}</span><strong>{formatCurrency(amount)}</strong></div>)}
+        {Object.keys(history).length === 0 && <p className="text-sm text-mute">No monthly snapshots yet.</p>}
+        <p role="status" className="text-xs text-mute">{notice}</p>
+      </article>
+    </div>
+    <div className="mt-4 rounded-lg border-2 border-line bg-ink-2 p-5 space-y-3">
+      <h3 className="font-display text-3xl">MANAGE RENEWALS</h3>
+      {active.map(item => <div key={item.id} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)_120px] gap-2 items-center border-b border-line pb-3">
+        <label htmlFor={'renewal-' + item.id} className="text-sm">{item.name} · {formatCurrency(item.price)}</label>
+        <input id={'renewal-' + item.id} type="date" className={field} value={renewals[item.id]?.date ?? ''} onChange={e => update(item.id, { date: e.target.value })} />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={renewals[item.id]?.trial ?? false} onChange={e => update(item.id, { trial: e.target.checked })} /> Free trial</label>
+      </div>)}
+      {active.length === 0 && <p className="text-sm text-mute">Select subscriptions first.</p>}
+    </div>
+  </section>;
+}
+
+/** Explicitly submit subscription names and monthly costs to the first-party audit endpoint. */
+function SubscriptionAudit({ items }: { items: TabItem[] }) {
+  type Suggestion = { category: string; message: string; services: string[]; potentialMonthly: number };
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function audit() {
+    setBusy(true); setError(''); setSuggestions(null);
+    try {
+      const response = await fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items.filter(item => !item.cut).map(item => ({ name: item.name, category: item.category, monthly: toMonthlyCost(item.price, item.frequency) })) }) });
+      if (!response.ok) throw new Error('Audit unavailable');
+      const result = await response.json();
+      setSuggestions(result.suggestions);
+    } catch { setError('Could not complete the audit. Please try again.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="mt-16 border-t border-line pt-12 space-y-4" aria-labelledby="audit-title">
+    <h2 id="audit-title" className="font-display text-5xl sm:text-7xl">AUDIT YOUR TAB.</h2>
+    <p className="text-sm text-mute">Find subscriptions in overlapping categories. This rule-based review sends active subscription names, categories and monthly costs to our server only when requested.</p>
+    <button type="button" disabled={busy} onClick={audit} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-50">{busy ? 'Reviewing…' : 'Run subscription audit'}</button>
+    {error && <p role="alert">{error}</p>}
+    {suggestions?.length === 0 && <p>No overlapping categories found.</p>}
+    {suggestions?.map(suggestion => <article key={suggestion.category} className="border border-line rounded-lg p-4 bg-ink-2"><h3 className="font-bold">{suggestion.services.join(' · ')}</h3><p className="text-sm text-mute">{suggestion.message}</p><p className="text-lime">Example savings if the cheapest service is cancelled: {formatCurrency(suggestion.potentialMonthly)}/mo</p></article>)}
+  </section>;
 }
