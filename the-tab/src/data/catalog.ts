@@ -7,6 +7,7 @@ export const CATEGORY_LABELS: Record<CategoryId, string> = {
   fitness: 'Fitness',
   lifestyle: 'Lifestyle',
   gaming: 'Games & Social',
+  learning: 'Learning & Reading',
   home: 'Home & Money',
 };
 
@@ -17,6 +18,7 @@ export const CATEGORY_TAGLINES: Record<CategoryId, string> = {
   fitness: 'Paying monthly to feel guilty',
   lifestyle: 'Memberships you forgot you had',
   gaming: 'Hundreds of games, one that you play',
+  learning: 'Knowledge is priceless. The apps have a price.',
   home: 'Boring bills that quietly add up',
 };
 
@@ -27,6 +29,7 @@ export const CATEGORY_ORDER: CategoryId[] = [
   'fitness',
   'lifestyle',
   'gaming',
+  'learning',
   'home',
 ];
 
@@ -54,8 +57,8 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
   c('peacock', 'Peacock Premium', 'streaming', 13.99, 'monthly', 'For the one show everyone mentioned', 'PK', '#ffd23f'),
   c('crunchyroll', 'Crunchyroll', 'streaming', 9.99, 'monthly', 'Watchlist: 214. Watched: 3.', 'CR', '#ff9a3d'),
   c('youtube-tv', 'YouTube TV', 'streaming', 82.99, 'monthly', 'Cable, but with extra steps', 'TV', '#ff4b4b'),
-  c('audible', 'Audible', 'streaming', 14.95, 'monthly', '7 unread audiobooks, 0 regrets', 'A', '#ffb84d'),
-  c('kindle', 'Kindle Unlimited', 'streaming', 11.99, 'monthly', 'Currently reading: nothing', 'K', '#ffa94d'),
+  c('audible', 'Audible', 'learning', 14.95, 'monthly', '7 unread audiobooks, 0 regrets', 'A', '#ffb84d'),
+  c('kindle', 'Kindle Unlimited', 'learning', 11.99, 'monthly', 'Currently reading: nothing', 'K', '#ffa94d'),
 
   // AI & work
   c('ai-chat-pro', 'AI Chat Pro', 'ai-work', 20, 'monthly', 'Flagship assistant subscription', 'AI', '#c8ff2e'),
@@ -95,7 +98,7 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
 
   // Lifestyle & misc
   c('amazon-prime', 'Amazon Prime', 'lifestyle', 139, 'yearly', 'Two-day shipping on things you forgot', 'Pr', '#4fc3ff'),
-  c('nyt-games', 'NYT All Access', 'lifestyle', 17, 'monthly', 'Wordle, Connections & Recipes', 'NY', '#f2f2f2'),
+  c('nyt-games', 'NYT All Access', 'learning', 17, 'monthly', 'Wordle, Connections & Recipes', 'NY', '#f2f2f2'),
   c('costco', 'Costco Membership', 'lifestyle', 65, 'yearly', 'Went for paper towels. Left with a kayak.', 'Co', '#ff4b4b'),
   c('walmart-plus', 'Walmart+', 'lifestyle', 12.95, 'monthly', 'Free delivery, expensive habits', 'W+', '#4d9bff'),
   c('tinder', 'Dating App Premium', 'lifestyle', 24.99, 'monthly', 'Hope, billed monthly', 'DA', '#ff7d9b'),
@@ -112,7 +115,7 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
   c('nintendo-online', 'Nintendo Online', 'gaming', 3.99, 'monthly', 'For one round of Mario Kart', 'NO', '#ff4b4b'),
   c('steam', 'Steam Sale Impulse', 'gaming', 25, 'monthly', 'Backlog: 312 games. Bought 4 more.', 'SM', '#6fc2ff'),
   c('twitch', 'Twitch Subs', 'gaming', 9.98, 'monthly', 'Two streamers who know your name', 'TW', '#b07dff'),
-  c('chess', 'Chess.com Diamond', 'gaming', 14.99, 'monthly', 'Rating: still 800', 'CH', '#8dff5d'),
+  c('chess', 'Chess.com Diamond', 'learning', 14.99, 'monthly', 'Rating: still 800', 'CH', '#8dff5d'),
 
   // Home & money
   c('internet', 'Home Internet', 'home', 70, 'monthly', 'Speed: "up to". Reality: Wi-Fi dead zone.', 'WF', '#4fc3ff'),

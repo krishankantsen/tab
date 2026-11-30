@@ -7,6 +7,9 @@ export async function POST(request: Request) {
   const id = (session?.user as { id?: string } | undefined)?.id;
   const email = session?.user?.email;
   if (!id || !email) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  // A hidden button is not access control: enforce paid entitlements server-side.
+  const entitlement = await db()`SELECT plan FROM tab_entitlements WHERE owner_id=${id} AND expires_at>now() LIMIT 1`;
+  if (!entitlement[0]) return Response.json({ error: 'Tab Pro required' }, { status: 403 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'Invalid reminder' }, { status: 400 });
   const r = parsed.data;

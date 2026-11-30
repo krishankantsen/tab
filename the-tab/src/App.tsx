@@ -1,9 +1,12 @@
 import { signIn, signOut } from 'next-auth/react';
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Scissors, LayoutDashboard, Layers, Receipt, PiggyBank, CalendarDays } from 'lucide-react';
 import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
 import { CatalogPanel } from './components/CatalogPanel';
 import { usePlan, ProBadge } from './components/ProGate';
+const SubscriptionInsights = dynamic(() => import('./components/SubscriptionInsights').then(module => module.SubscriptionInsights), {ssr:false});
+const ProStudio = dynamic(() => import('./components/ProStudio').then(module => module.ProStudio), {ssr:false});
 import { Header } from './components/Header';
 import { RealityCheck } from './components/RealityCheck';
 import { ThermalReceipt, type CopiedState } from './components/ThermalReceipt';
@@ -88,7 +91,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export default function App({ guest = false, profile, onSignup }: { guest?: boolean; profile?: { name?: string | null; email?: string | null } | null; onSignup?: () => void }) {
+export default function App({ guest = false, profile, onSignup }: { guest?: boolean; profile?: { name?: string | null; email?: string | null; image?: string | null } | null; onSignup?: () => void }) {
   const plan = usePlan();
   const initial = useMemo(() => loadInitialState(), []);
 
@@ -101,6 +104,10 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
   const [printKey, setPrintKey] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [muted, setMuted] = useState(isMuted);
+  const [receiptTheme, setReceiptTheme] = useState<'classic'|'night'|'kirana'|'boarding'|'foil'>('classic');
+  const [hikedIds, setHikedIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('tab-price-hikes-v1-' + currency) || '[]'); } catch { return []; }
+  });
 
   const metrics = useMemo(() => calculateTabMetrics(items, hourlyRate), [items, hourlyRate]);
 
@@ -188,9 +195,22 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
 
   const handleUpdateItemPrice = (itemId: string, newPrice: number) => {
     setActivePresetId(null);
+    const before=items.find(item=>item.id===itemId)?.price;
+    if(before!==undefined && newPrice>before){
+      setHikedIds(previous=>{
+        const next=previous.includes(itemId)?previous:[...previous,itemId];
+        try{localStorage.setItem('tab-price-hikes-v1-'+currency,JSON.stringify(next));}catch{}
+        return next;
+      });
+    }
     setItems((prev) =>
       prev.map((item) => (item.id === itemId ? { ...item, price: newPrice } : item))
     );
+  };
+
+  const handleUpdateItemCycle = (itemId: string, frequency: BillingFrequency) => {
+    setActivePresetId(null);
+    setItems(previous => previous.map(item => item.id === itemId ? {...item, frequency} : item));
   };
 
   const handleAddCustomItem = (custom: {
@@ -198,6 +218,8 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
     price: number;
     frequency: BillingFrequency;
     category: CategoryId;
+    color?:string;
+    renewalDate?:string;
   }) => {
     setActivePresetId(null);
     const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -210,6 +232,8 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
         frequency: custom.frequency,
         cut: false,
         isCustom: true,
+        color:custom.color,
+        renewalDate:custom.renewalDate,
       },
       ...prev,
     ]);
@@ -480,12 +504,15 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
                 onSelectMany={handleSelectMany}
                 onClearAll={handleClearAll}
                 onUpdateItemPrice={handleUpdateItemPrice}
+                onUpdateItemCycle={handleUpdateItemCycle}
+                onRemoveCustomItem={handleRemoveItem}
+                onReviewReceipt={() => navigate('receipt')}
                 onAddCustomItem={handleAddCustomItem}
               />
             </div>
           </div>
 
-          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view !== "receipt"}><div className="receipt-print-action"><button className="account-button" onClick={() => window.print()}>Print receipt</button></div>
+          <div className="min-w-0 w-full" hidden={view !== "receipt"}><div className="receipt-layout"><div className={'receipt-theme-'+receiptTheme}>
             <ThermalReceipt
               customerName={customerName}
               hourlyRate={hourlyRate}
@@ -502,14 +529,16 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
               onCopyTextReceipt={handleCopyTextReceipt}
               copiedState={copiedState}
               busy={sharing}
+              hikedIds={plan === 'free' ? [] : hikedIds}
             />
+          </div><aside className="receipt-rail"><h2>MAKE IT YOURS.</h2><p className="text-mute text-sm">Classic paper is free. Upgrade for a new look and cleaner exports.</p><div className="receipt-theme-picker"><button className={receiptTheme==='classic'?'selected':''} aria-pressed={receiptTheme==='classic'} onClick={()=>setReceiptTheme('classic')}>Classic · Free</button>{(['night','kirana','boarding','foil'] as const).map(theme=><button key={theme} disabled={plan==='free'} title={plan==='free'?'Unlock with Tab Pro':undefined} className={receiptTheme===theme?'selected':''} aria-pressed={receiptTheme===theme} onClick={()=>setReceiptTheme(theme)}>{({night:'Thermal Night',kirana:'Kirana Bill',boarding:'Boarding Pass',foil:'Gold Foil'})[theme]} {plan==='free'&&<ProBadge/>}</button>)}</div>{plan==='free'&&<a href="/pricing" className="workspace-primary mt-4 inline-flex">Unlock with Pro</a>}<button className="account-button mt-4 w-full" onClick={()=>window.print()}>Print / Save PDF</button><p className="text-xs text-mute mt-4">Share PNG and text actions are on the receipt below.</p></aside></div>
           </div>
         </div>
 
-        <section hidden={view !== 'overview'} className="quiet-overview"><div className="pro-grid"><article className="pro-panel"><h2>10-year opportunity cost</h2><div className="pro-price">{formatCurrency(metrics.activeTenYear)}</div><p>Estimated at 8% annual return.</p></article><article className="pro-panel"><h2>Biggest offender</h2><div className="text-xl font-semibold">{metrics.topOffender?.name ?? "Nothing to slash yet"}</div>{metrics.topOffender && <><p>{formatCurrency(metrics.topOffender.monthly)}/mo</p><button className="account-button mt-4" onClick={() => navigate("receipt")}>Review receipt</button></>}</article></div><article className="pro-panel"><h2>Spending by category</h2>{metrics.categoryBreakdown.length ? metrics.categoryBreakdown.map(c => <div key={c.category} className="mt-4"><div className="flex justify-between gap-2 text-sm"><span>{c.label}</span><span>{formatCurrency(c.monthly)}</span></div><div className="h-2 rounded-full bg-ink-3 mt-2 overflow-hidden"><div className="h-full bg-lime rounded-full" style={{width:Math.min(100,Math.max(0,c.percentage))+"%"}}/></div></div>) : <p>Add subscriptions to see your breakdown.</p>}</article><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button mt-4" onClick={() => navigate('receipt')}>View your receipt <span aria-hidden="true">↗</span></button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
+        <section hidden={view !== 'overview'} className="quiet-overview"><div className="pro-panel"><h2>10-year opportunity cost</h2><div className="pro-price">{formatCurrency(metrics.activeTenYear)}</div><p>Hypothetical future value at an assumed 8% annual return.</p></div>{view==='overview'&&<SubscriptionInsights metrics={metrics} items={items} plan={plan} onSlash={handleToggleCutItem}/>}<details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
         <div hidden={view !== 'savings'} className="full-workspace"><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
-        <div hidden={view !== 'renewals'} className="full-workspace"><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
-        <section hidden={guest || view !== 'account'}><CloudControls /><section className="pro-panel mt-4"><h2>Your plan {plan !== "free" && <ProBadge/>}</h2><p>{plan === "free" ? "Free plan" : plan === "trial" ? "Pro trial" : "Tab Pro"}</p><a href="/billing" className="account-button mt-4 inline-flex">Billing</a> <a href="/pricing" className="account-button mt-4 inline-flex">Compare plans</a></section><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
+        <div hidden={view !== 'renewals'} className="full-workspace"><RenewalPlanner items={items} monthly={metrics.activeMonthly} plan={plan} /></div>
+        <section hidden={guest || view !== 'account'}><CloudControls /><section className="pro-panel mt-4"><h2>Your plan {plan !== "free" && <ProBadge/>}</h2><p>{plan === "free" ? "Free plan" : plan === "trial" ? "Pro trial" : "Tab Pro"}</p><a href="/billing" className="account-button mt-4 inline-flex">Billing</a> <a href="/pricing" className="account-button mt-4 inline-flex">Compare plans</a></section>{view==='account'&&<ProStudio plan={plan} items={items} onAdd={(name,price)=>handleAddCustomItem({name,price,frequency:'monthly',category:'lifestyle'})} onSlash={handleToggleCutItem}/>}<div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
       </main>
 
       <footer className="border-t border-line">
@@ -582,9 +611,9 @@ function SavingsLab({ items, monthly, saved, hourlyRate }: { items: TabItem[]; m
           <p className="text-sm text-mute">How often do you actually use each subscription per month?</p>
           {active.length === 0 && <p className="text-sm text-mute">Add a subscription to begin.</p>}
           <div className="space-y-3 max-h-80 overflow-y-auto">
-            {active.map(item => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_72px] gap-2 items-center">
+            {active.map(item => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_150px] gap-2 items-center">
               <label htmlFor={'uses-' + item.id} className="text-sm truncate">{item.name}</label>
-              <input id={'uses-' + item.id} className={field} type="number" min="0" max="1000" value={uses[item.id] ?? ''} placeholder="0" step="1" aria-label={'Monthly uses for ' + item.name} style={{minWidth:90}} onChange={e => setUses(prev => ({ ...prev, [item.id]: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) }))} />
+              <div className="flex min-w-0 items-center rounded-md border border-line overflow-hidden"><button className="px-2 py-2 text-lime" type="button" aria-label={'Decrease uses for '+item.name} onClick={()=>setUses(prev=>({...prev,[item.id]:Math.max(0,(prev[item.id]||0)-1)}))}>−</button><input id={'uses-' + item.id} className="w-full min-w-0 text-center text-paper bg-ink py-2 text-sm" type="number" min="0" max="1000" value={uses[item.id] ?? ''} placeholder="0" step="1" aria-label={'Monthly uses for ' + item.name} onChange={e => setUses(prev => ({ ...prev, [item.id]: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) }))} /><button className="px-2 py-2 text-lime" type="button" aria-label={'Increase uses for '+item.name} onClick={()=>setUses(prev=>({...prev,[item.id]:Math.min(1000,(prev[item.id]||0)+1)}))}>+</button></div>
               <p className="col-span-2 text-xs text-mute">{uses[item.id] > 0 ? formatCurrency(toMonthlyCost(item.price, item.frequency) / uses[item.id]) + ' per use' : uses[item.id] === 0 ? 'Unused — consider cancelling' : 'Enter monthly usage'}</p>
             </div>)}
           </div>
@@ -596,7 +625,7 @@ function SavingsLab({ items, monthly, saved, hourlyRate }: { items: TabItem[]; m
 
 
 /** Local renewal tracking and monthly spending snapshots; no background notification service. */
-function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number }) {
+function RenewalPlanner({ items, monthly, plan }: { items: TabItem[]; monthly: number; plan: 'free'|'pro'|'trial' }) {
   type Renewal = { date: string; trial: boolean };
   type History = Record<string, number>;
   const key = 'tab-renewals-v1-' + currency;
@@ -607,13 +636,15 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
   const [renewals, setRenewals] = useState<Record<string, Renewal>>(() => read(key, {}));
   const [history, setHistory] = useState<History>(() => read(historyKey, {}));
   const [notice, setNotice] = useState('');
+  const [mode, setMode] = useState<'calendar'|'list'>('calendar');
+  const [monthOffset, setMonthOffset] = useState(0);
   const today = new Date();
   const dateKey = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
   const todayKey = dateKey(today);
   const monthKey = todayKey.slice(0, 7);
   const active = items.filter(item => !item.cut);
   const upcoming = active.flatMap(item => {
-    const renewal = renewals[item.id];
+    const renewal = renewals[item.id] ?? (item.renewalDate ? {date:item.renewalDate,trial:false}:undefined);
     if (!renewal?.date) return [];
     const days = Math.round((Date.parse(renewal.date + 'T00:00:00Z') - Date.parse(todayKey + 'T00:00:00Z')) / 86400000);
     return [{ item, renewal, days }];
@@ -622,9 +653,11 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
   const dueTotal = due.reduce((sum, entry) => sum + entry.item.price, 0);
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(renewals)); } catch { setNotice('Renewal storage unavailable.'); }
+    window.dispatchEvent(new Event('tab-data-changed'));
   }, [key, renewals]);
   useEffect(() => {
     try { localStorage.setItem(historyKey, JSON.stringify(history)); } catch { setNotice('History storage unavailable.'); }
+    window.dispatchEvent(new Event('tab-data-changed'));
   }, [historyKey, history]);
   function update(id: string, patch: Partial<Renewal>) {
     setRenewals(previous => {
@@ -653,15 +686,23 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const field = 'rounded-md border border-line bg-ink px-2 py-2 text-paper w-full min-w-0';
+  const calendarMonth = new Date(today.getFullYear(), today.getMonth()+monthOffset, 1);
+  const calendarLabel=calendarMonth.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const firstWeekday=(calendarMonth.getDay()+6)%7;
+  const calendarDays=Array.from({length:firstWeekday+new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate()},(_,index)=>index-firstWeekday+1);
+  const monthPrefix=calendarMonth.getFullYear()+'-'+String(calendarMonth.getMonth()+1).padStart(2,'0')+'-';
+  const visibleHistory=Object.entries(history).filter((entry):entry is [string,number]=>typeof entry[1]==='number'&&Number.isFinite(entry[1])).sort(([a],[b])=>a.localeCompare(b)).slice(plan==='free'?-3:-12);
+  const maxHistory=Math.max(1,...visibleHistory.map(([,amount])=>amount));
   return <section id="renewals" className="mt-16 pt-12 border-t border-line scroll-mt-24" aria-labelledby="renewals-title">
     <p className="text-xs uppercase tracking-widest font-bold text-lime">Stay ahead of the next charge</p>
     <h2 id="renewals-title" className="font-display text-5xl sm:text-7xl mt-2">THE RENEWAL DESK.</h2>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
       <article className="rounded-lg border-2 border-line bg-ink-2 p-5 space-y-4 min-w-0">
-        <h3 className="font-display text-3xl">UPCOMING PAYMENTS</h3>
+        <div className="flex flex-wrap gap-2 items-center justify-between"><h3 className="font-display text-3xl">UPCOMING PAYMENTS</h3><div className="flex gap-2"><button className="account-button" aria-pressed={mode==='calendar'} onClick={()=>setMode('calendar')}>Calendar</button><button className="account-button" aria-pressed={mode==='list'} onClick={()=>setMode('list')}>List</button></div></div>
         <p className="font-display text-4xl text-lime">{formatCurrency(dueTotal)}</p>
         <p className="text-xs text-mute">{due.length} recorded next payments or trial expiries within 30 days. Does not include repeated charges.</p>
-        {upcoming.map(({ item, renewal, days }) => <div key={item.id} className="flex justify-between gap-3 border-b border-line pb-2 text-sm"><span>{item.name} · {renewal.trial ? 'Trial ends' : 'Renews'}</span><span className={days <= 3 ? 'text-lime font-bold' : 'text-mute'}>{days < 0 ? 'Overdue' : days === 0 ? 'Today' : 'In ' + days + ' days'}</span></div>)}
+        {mode==='calendar'&&<div className="renewal-calendar"><div className="flex items-center justify-between py-2"><button className="account-button" aria-label="Previous month" onClick={()=>setMonthOffset(value=>value-1)}>‹</button><strong>{calendarLabel}</strong><button className="account-button" aria-label="Next month" onClick={()=>setMonthOffset(value=>value+1)}>›</button></div><div className="renewal-days">{['M','T','W','T','F','S','S'].map((letter,index)=><b key={index}>{letter}</b>)}{calendarDays.map((day,index)=>{const dates=day>0?upcoming.filter(entry=>entry.renewal.date===monthPrefix+String(day).padStart(2,'0')):[];return <div key={index} className={dates.length?'has-renewal':''} title={dates.map(entry=>entry.item.name).join(', ')}>{day>0?day:''}{dates.length>0&&<span className="renewal-dot"/>}</div>;})}</div></div>}
+        {mode==='list'&&upcoming.map(({ item, renewal, days }) => <div key={item.id} className="flex justify-between gap-3 border-b border-line pb-2 text-sm"><span>{item.name} · {renewal.trial ? 'Trial ends' : 'Renews'}</span><span className={days <= 3 ? 'text-lime font-bold' : 'text-mute'}>{days < 0 ? 'Overdue' : days === 0 ? 'Today' : 'In ' + days + ' days'}</span></div>)}
         {upcoming.length === 0 && <p className="text-sm text-mute">Add renewal dates below to get started.</p>}
         <button type="button" disabled={!upcoming.length} title={!upcoming.length ? "Add a renewal date to export reminders" : "Export calendar reminders"} onClick={exportCalendar} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-40">Export calendar reminders</button>
         <p className="text-xs text-mute">Import the calendar file into your calendar app. Reminder delivery depends on that app. Dates are manually maintained.</p>
@@ -670,7 +711,8 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
         <h3 className="font-display text-3xl">MONTHLY HISTORY</h3>
         <p className="text-sm text-mute">Save a snapshot of your current monthly subscription cost. Saving again replaces this month's snapshot.</p>
         <button type="button" onClick={saveSnapshot} className="rounded-md bg-lime text-ink font-bold px-4 py-2">Save monthly report</button>
-        {Object.entries(history).sort(([a], [b]) => b.localeCompare(a)).map(([month, amount]) => <div key={month} className="flex justify-between gap-2 border-b border-line pb-2 text-sm"><span>{month}</span><strong>{formatCurrency(amount)}</strong></div>)}
+        <div className="history-bars" aria-label="Saved monthly spending bar chart">{visibleHistory.map(([month,amount])=><div key={month} className="history-bar"><span>{month.slice(5)}</span><div title={`${month}: ${formatCurrency(amount)}`} style={{height:Math.max(5,100*amount/maxHistory)+'%'}}/><small>{formatCurrency(amount,0)}</small></div>)}</div>
+        {plan==='free'&&Object.keys(history).length>3&&<a className="account-button" href="/pricing">Unlock full history <ProBadge/></a>}
         {Object.keys(history).length === 0 && <p className="text-sm text-mute">No monthly snapshots yet.</p>}
         <p role="status" className="text-xs text-mute">{notice}</p>
       </article>
@@ -679,8 +721,8 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
       <h3 className="font-display text-3xl">MANAGE RENEWALS</h3>
       {active.map(item => <div key={item.id} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)_120px] gap-2 items-center border-b border-line pb-3">
         <label htmlFor={'renewal-' + item.id} className="text-sm">{item.name} · {formatCurrency(item.price)}</label>
-        <input id={'renewal-' + item.id} type="date" className={field} value={renewals[item.id]?.date ?? ''} onChange={e => update(item.id, { date: e.target.value })} />
-        <div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={renewals[item.id]?.trial ?? false} onChange={e => update(item.id, { trial: e.target.checked })} /> Free trial</label><button type="button" disabled={!renewals[item.id]?.date} className="text-xs text-lime disabled:opacity-40" onClick={async () => { try { const response = await fetch("/api/reminders", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:currency+":"+item.id,label:item.name,date:renewals[item.id].date})}); setNotice(response.ok ? "Email reminder scheduled." : "Sign in and configure reminders first."); } catch { setNotice("Could not schedule reminder."); } }}>Email reminder</button></div>
+        <input id={'renewal-' + item.id} type="date" className={field} value={renewals[item.id]?.date ?? item.renewalDate ?? ''} onChange={e => update(item.id, { date: e.target.value })} />
+        <div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={renewals[item.id]?.trial ?? false} onChange={e => update(item.id, { trial: e.target.checked })} /> Free trial</label>{plan==='free'?<a className="text-xs text-lime inline-flex gap-1 items-center mt-2" href="/pricing">Email reminder <ProBadge/></a>:<button type="button" disabled={!(renewals[item.id]?.date || item.renewalDate)} className="text-xs text-lime disabled:opacity-40" onClick={async () => { try { const response = await fetch("/api/reminders", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:currency+":"+item.id,label:item.name,date:renewals[item.id]?.date||item.renewalDate})}); setNotice(response.ok ? "Email reminder scheduled." : "Sign in and configure reminders first."); } catch { setNotice("Could not schedule reminder."); } }}>Email reminder</button>}</div>
       </div>)}
       {active.length === 0 && <p className="text-sm text-mute">Select subscriptions first.</p>}
     </div>
@@ -715,7 +757,7 @@ function SubscriptionAudit({ items }: { items: TabItem[] }) {
 
 /** Explicit cloud backup and restore; no silent upload of financial data. */
 function CloudControls() {
-  type Profile = { name?: string | null; email?: string | null };
+  type Profile = { name?: string | null; email?: string | null; image?: string | null };
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sessionState, setSessionState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [lastBackup, setLastBackup] = useState<string | null>(null);
@@ -775,7 +817,7 @@ function CloudControls() {
     <div className="account-card">
       <div className="account-kicker">IDENTITY</div>
       <div className="account-profile">
-        <div className="account-avatar" aria-hidden="true">{profile?.name?.trim().charAt(0).toUpperCase() || profile?.email?.charAt(0).toUpperCase() || 'G'}</div>
+        <div className="account-avatar" aria-hidden="true">{profile?.image ? <img src={profile.image} alt="" width={52} height={52} className="w-full h-full object-cover rounded-full" referrerPolicy="no-referrer"/> : profile?.name?.trim().charAt(0).toUpperCase() || profile?.email?.charAt(0).toUpperCase() || 'G'}</div>
         <div className="min-w-0"><h2>{profile?.name || (profile ? 'Your account' : 'Guest workspace')}</h2><p className="break-all">{profile?.email || (sessionState === 'loading' ? 'Checking session…' : sessionState === 'error' ? 'Unable to check sign-in status.' : 'Your subscriptions are saved on this device.')}</p></div>
         <span className="account-status">{sessionState === 'loading' ? 'Checking' : sessionState === 'error' ? 'Unavailable' : profile ? 'Signed in' : 'Guest'}</span>
       </div>
@@ -799,7 +841,7 @@ function CloudControls() {
     </div>
     <div className="account-card">
       <div className="account-kicker">PRIVACY</div><h2>Your data</h2><p>Export your local subscription information as JSON. No bank connection is required.</p>
-      <div className="account-actions"><button className="account-button" onClick={exportData}>Download my data</button></div>
+      <div className="account-actions"><button id="export-data" className="account-button" onClick={exportData}>Download my data</button></div>
     </div>
     <p className="account-feedback" role="status" aria-live="polite">{message}</p>
   </div>;

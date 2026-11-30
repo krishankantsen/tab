@@ -15,6 +15,7 @@ import type { TabItem } from '../types/tab';
 test('toMonthlyCost normalizes all billing frequencies accurately', () => {
   assert.equal(toMonthlyCost(10, 'monthly'), 10);
   assert.equal(toMonthlyCost(120, 'yearly'), 10);
+  assert.equal(toMonthlyCost(90, 'quarterly'), 30);
   assert.ok(Math.abs(toMonthlyCost(12, 'weekly') - 52) < 0.001);
   assert.equal(toMonthlyCost(5, 'daily'), 110); // 22 habit days/month
   assert.equal(toMonthlyCost(-5, 'monthly'), 0);

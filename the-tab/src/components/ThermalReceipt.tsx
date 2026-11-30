@@ -32,6 +32,8 @@ interface ThermalReceiptProps {
   onCopyTextReceipt: () => void;
   copiedState: CopiedState;
   busy: boolean;
+  /** User-recorded price increases (not externally verified provider hikes). */
+  hikedIds?: string[];
 }
 
 function SerratedEdge({ position }: { position: 'top' | 'bottom' }) {
@@ -108,6 +110,7 @@ export function ThermalReceipt({
   onCopyTextReceipt,
   copiedState,
   busy,
+  hikedIds = [],
 }: ThermalReceiptProps) {
   const todayLabel = useMemo(
     () =>
@@ -237,6 +240,7 @@ export function ThermalReceipt({
                                 }`}
                               >
                                 {item.name}
+                                {hikedIds.includes(item.id) && !item.cut && <span className="ml-1 text-[9px] font-bold text-stamp border border-stamp px-1 whitespace-nowrap">PRICE HIKE*</span>}
                               </span>
                               <span
                                 className={`tabular-nums shrink-0 font-medium ${
@@ -261,6 +265,7 @@ export function ThermalReceipt({
                       })}
                     </ul>
                   )}
+                  {hikedIds.length > 0 && <p className="text-[9px] text-[#6b6552] pt-2">* Flagged after a price you changed increased.</p>}
                 </div>
 
                 {/* Totals */}

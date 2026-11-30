@@ -30,6 +30,8 @@ export function toMonthlyCost(price: number, frequency: BillingFrequency): numbe
       return (price * 52) / 12;
     case 'monthly':
       return price;
+    case 'quarterly':
+      return price / 3;
     case 'yearly':
       return price / 12;
   }
@@ -43,6 +45,8 @@ export function formatFrequencyShort(frequency: BillingFrequency): string {
       return '/wk';
     case 'monthly':
       return '/mo';
+    case 'quarterly':
+      return '/quarter';
     case 'yearly':
       return '/yr';
   }
@@ -99,6 +103,7 @@ export function classifyVerdict(
     fitness: 0,
     lifestyle: 0,
     gaming: 0,
+    learning: 0,
     home: 0,
   };
 
@@ -346,6 +351,7 @@ const VALID_FREQUENCIES = new Set<BillingFrequency>([
   'daily',
   'weekly',
   'monthly',
+  'quarterly',
   'yearly',
 ]);
 const VALID_CATEGORIES = new Set<CategoryId>(CATEGORY_ORDER);
