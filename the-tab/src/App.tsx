@@ -721,7 +721,6 @@ function SubscriptionAudit({ items }: { items: TabItem[] }) {
   type Suggestion = { category: string; message: string; services: string[]; potentialMonthly: number };
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [advice, setAdvice] = useState("");
   const [error, setError] = useState('');
   async function audit() {
     setBusy(true); setError(''); setSuggestions(null);
@@ -737,8 +736,6 @@ function SubscriptionAudit({ items }: { items: TabItem[] }) {
     <h2 id="audit-title" className="font-display text-5xl sm:text-7xl">AUDIT YOUR TAB.</h2>
     <p className="text-sm text-mute">Find subscriptions in overlapping categories. This rule-based review sends active subscription names, categories and monthly costs to our server only when requested.</p>
     <button type="button" disabled={busy} onClick={audit} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-50">{busy ? 'Reviewing…' : 'Run subscription audit'}</button>
-    <button type="button" className="ml-2 border border-line rounded-md px-4 py-2" disabled={busy} onClick={async () => { setBusy(true); setError(""); try { const response = await fetch("/api/ai-audit", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ currency, items: items.filter(i => !i.cut).map(i => ({name:i.name, monthly:toMonthlyCost(i.price,i.frequency)})) }) }); if (!response.ok) throw new Error(); setAdvice((await response.json()).advice); } catch { setError("AI audit requires sign-in and configured AI service."); } finally { setBusy(false); } }}>AI audit (sends costs and names to AI provider)</button>
-    {advice && <p className="whitespace-pre-wrap text-sm">{advice}</p>}
     {error && <p role="alert">{error}</p>}
     {suggestions?.length === 0 && <p>No overlapping categories found.</p>}
     {suggestions?.map(suggestion => <article key={suggestion.category} className="border border-line rounded-lg p-4 bg-ink-2"><h3 className="font-bold">{suggestion.services.join(' · ')}</h3><p className="text-sm text-mute">{suggestion.message}</p><p className="text-lime">Example savings if the cheapest service is cancelled: {formatCurrency(suggestion.potentialMonthly)}/mo</p></article>)}
