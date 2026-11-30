@@ -13,3 +13,11 @@ CREATE TABLE IF NOT EXISTS tab_reminders (
   PRIMARY KEY (owner_id,id)
 );
 CREATE INDEX IF NOT EXISTS tab_reminders_due ON tab_reminders(due_on) WHERE sent_at IS NULL;
+CREATE TABLE IF NOT EXISTS tab_entitlements (
+ owner_id text PRIMARY KEY,
+ plan text NOT NULL CHECK (plan IN ('pro','trial')),
+ expires_at timestamptz NOT NULL,
+ provider text NOT NULL,
+ provider_subscription_id text UNIQUE NOT NULL,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
