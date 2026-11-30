@@ -523,4 +523,7 @@ button.bg-lime:disabled { background:var(--surface-2); color:var(--muted); opaci
 .pricing-totals { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:25px 0 15px; font-size:14px; }
 .pricing-totals strong { color:var(--stamp-red); font-size:17px; }
 .pricing-receipt > p { display:flex; align-items:center; justify-content:center; gap:8px; font-size:11px; margin-top:25px; }
+.pricing-toggle button.active { background:var(--surface); color:var(--lime); outline:1px solid var(--lime); }
+.workspace-primary:disabled { background:var(--surface-2); border:1px solid var(--border); color:var(--muted); box-shadow:none; opacity:1; }
+.workspace-primary:disabled:hover { filter:none; transform:none; }
 @media(max-width:480px) { .pricing-toggle { flex-wrap:wrap; } .pricing-receipt th,.pricing-receipt td { padding:9px 5px; font-size:11px; } }

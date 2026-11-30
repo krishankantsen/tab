@@ -234,13 +234,13 @@ export const EQUIVALENCE_BENCHMARKS: EquivalenceBenchmark[] = [
 ];
 
 /** Regional estimates; editable by the user, not live provider quotes. */
-/** Resolve explicit share currency before the saved preference; legacy shares use USD. */
+/** INR-first for new visitors; respect saved choice and legacy USD share links. */
 function resolveCurrency(): 'USD' | 'INR' {
-  if (typeof window === 'undefined') return 'USD';
+  if (typeof window === 'undefined') return 'INR';
   const params = new URLSearchParams(window.location.search);
-  if (params.has('currency')) return params.get('currency') === 'INR' ? 'INR' : 'USD';
+  if (params.has('currency')) return params.get('currency') === 'USD' ? 'USD' : 'INR';
   if (['i', 'c', 'n', 'r'].some(key => params.has(key))) return 'USD';
-  try { return window.localStorage.getItem('tab-currency') === 'INR' ? 'INR' : 'USD'; } catch { return 'USD'; }
+  try { return window.localStorage.getItem('tab-currency') === 'USD' ? 'USD' : 'INR'; } catch { return 'INR'; }
 }
 export const currency = resolveCurrency();
 export const currencySymbol = currency === 'INR' ? '₹' : '$';
