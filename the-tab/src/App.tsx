@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownRight, RotateCcw, Scissors } from 'lucide-react';
-import { CATALOG_ITEMS, PRESET_PROFILES } from './data/catalog';
+import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
 import { BurnTicker } from './components/BurnTicker';
 import { CatalogPanel } from './components/CatalogPanel';
 import { Header } from './components/Header';
@@ -313,6 +313,7 @@ export default function App() {
     <div id="top" className="min-h-screen text-paper">
       <Header onShare={handleShare} muted={muted} onToggleMute={handleToggleMute} />
       <Marquee />
+      {currency === "INR" && <p className="text-center text-xs text-mute px-4 py-2">Indian prices are editable estimates; switching currency starts a fresh tab.</p>}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-32 lg:pb-20">
         {/* Shared link banner */}
@@ -414,19 +415,19 @@ export default function App() {
                   </label>
                   <div className="relative">
                     <span className="font-mono text-sm text-mute absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                      $
+                      {currencySymbol}
                     </span>
                     <input
                       id="hourly-rate"
                       type="number"
                       inputMode="decimal"
                       min="1"
-                      max="5000"
+                      max={currency === 'INR' ? 500000 : 5000}
                       step="1"
                       value={hourlyRate}
                       onChange={(e) => {
                         const val = Number(e.target.value);
-                        if (Number.isFinite(val) && val > 0 && val <= 5000) {
+                        if (Number.isFinite(val) && val > 0 && val <= (currency === 'INR' ? 500000 : 5000)) {
                           setHourlyRate(val);
                         }
                       }}
