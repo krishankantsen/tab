@@ -180,3 +180,24 @@
     animation: none !important;
   }
 }
+
+/* Shared workspace design system. */
+[hidden] { display: none !important; }
+.workspace-nav { position: sticky; top: 0; z-index: 30; background: var(--color-ink, #151515); border-bottom: 1px solid var(--color-line, #333); }
+.workspace-nav-inner { max-width: 80rem; margin: auto; display: flex; gap: .5rem; overflow-x: auto; padding: .75rem 1rem; }
+.workspace-nav button { flex-shrink: 0; min-height: 44px; padding: .65rem 1rem; border-radius: .65rem; color: var(--color-mute, #aaa); font-weight: 600; font-size: .875rem; }
+.workspace-nav button[aria-current="page"], .workspace-primary { background: var(--color-lime, #d4fa56); color: var(--color-ink, #151515); }
+.workspace-nav button:hover:not([aria-current]) { background: var(--color-ink-2, #222); color: var(--color-paper, #fff); }
+.workspace-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.workspace-heading h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; margin: .4rem 0; }
+.workspace-heading p { color: var(--color-mute, #aaa); }
+.workspace-eyebrow { font-size: .7rem; letter-spacing: .16em; font-weight: 700; }
+.workspace-primary { min-height: 44px; padding: .75rem 1.2rem; border-radius: .65rem; font-weight: 700; }
+.workspace-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; margin-bottom: 2rem; }
+.workspace-metrics > div, .workspace-panel { border: 1px solid var(--color-line, #333); background: var(--color-ink-2, #222); border-radius: 1rem; padding: clamp(1rem, 2vw, 1.5rem); min-width: 0; }
+.workspace-metrics p { font-size: .8rem; color: var(--color-mute, #aaa); margin-bottom: .5rem; }
+.workspace-metrics strong { font-size: clamp(1.2rem, 3vw, 2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+button:not(:disabled) { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--color-lime, #d4fa56); outline-offset: 3px; }
+@media(max-width: 540px) { .workspace-metrics { grid-template-columns: 1fr; gap: .5rem; } .workspace-metrics > div { display: flex; align-items: center; justify-content: space-between; gap: .5rem; } .workspace-metrics p { margin: 0; } .workspace-primary { width: 100%; } }
