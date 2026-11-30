@@ -245,3 +245,30 @@ body { background: var(--color-ink); }
 .quiet-details summary { cursor: pointer; font-size: .9rem; font-weight: 600; padding: .4rem 0; }
 .quiet-details[open] summary { margin-bottom: 1rem; }
 @media(max-width: 540px) { .workspace-nav button { padding: .5rem .75rem; } .workspace-heading { margin-bottom: 1.25rem; } .workspace-metrics { gap: .6rem; } }
+
+/* Editorial polish using the existing brand tokens exclusively. */
+body { background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--color-lime) 7%, transparent), transparent 48%), var(--color-ink); }
+.quiet-header { background: transparent; }
+.quiet-brand { font-family: var(--font-display); font-size: 1.65rem; letter-spacing: .02em; text-transform: uppercase; }
+.quiet-brand svg { width: 34px; height: 34px; padding: 6px; background: var(--color-lime); color: var(--color-ink); border-radius: 8px; transform: rotate(-5deg); }
+.workspace-nav { background: var(--color-ink); }
+.workspace-nav-inner { gap: .4rem; padding-block: .65rem; }
+.workspace-nav button { border: 1px solid transparent; border-radius: .65rem; padding-inline: 1rem; transition: background .15s, color .15s; }
+.workspace-nav button[aria-current="page"] { background: var(--color-ink-3); border-color: var(--color-line); color: var(--color-lime); }
+.workspace-heading h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: .01em; font-size: clamp(2.5rem,5vw,4rem); }
+.workspace-heading p { font-size: .95rem; margin-top: .65rem; }
+.spending-hero { display: grid; grid-template-columns: 1.65fr 1fr; border: 1px solid var(--color-line); border-radius: 1.25rem; overflow: hidden; margin-bottom: 1.5rem; background: var(--color-ink-2); }
+.spending-main { padding: clamp(1.5rem,4vw,3rem); background: radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--color-lime) 9%,transparent),transparent 75%); display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; min-width: 0; }
+.spending-label { color: var(--color-mute); font-size: .78rem; font-weight: 600; letter-spacing: .07em; }
+.spending-main > strong { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.5rem,6vw,5rem); line-height: 1.12; color: var(--color-paper); overflow-wrap: anywhere; }
+.spending-main p { color: var(--color-mute); font-size: .9rem; }
+.spending-main button { margin-top: .7rem; }
+.spending-side { display: grid; border-left: 1px solid var(--color-line); }
+.spending-side > div { padding: clamp(1.25rem,3vw,2rem); display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-width: 0; }
+.spending-side > div + div { border-top: 1px solid var(--color-line); }
+.spending-side strong { font-size: clamp(1.4rem,3vw,2.1rem); font-weight: 650; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.workspace-primary { transition: transform .15s, filter .15s; }
+.workspace-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.workspace-primary:active { transform: translateY(0); }
+.account-card,.workspace-panel,.quiet-details { border-radius: 1rem; }
+@media(max-width: 640px) { .spending-hero { grid-template-columns: 1fr; } .spending-side { border-left: 0; border-top: 1px solid var(--color-line); grid-template-columns: repeat(2,minmax(0,1fr)); } .spending-side > div + div { border-top: 0; border-left: 1px solid var(--color-line); } .workspace-nav button { padding-inline: .75rem; } }
