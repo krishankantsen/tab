@@ -381,3 +381,21 @@ body { background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--c
 .landing-demo { max-width:310px; padding:10px 13px; }
 .landing-benefits { padding-block:2rem 3rem; }
 @media(max-width:760px) { .landing-hero { grid-template-columns:1fr; gap:1.75rem; padding-block:2rem; } .landing-copy { align-self:start; } .landing-demo { max-width:310px; } }
+
+/* Vibrant share-poster showcase, using only existing brand colors. */
+.landing-hero { grid-template-columns:minmax(0,1fr) minmax(0,350px); gap:clamp(2rem,4vw,3.5rem); }
+.vibrant-demo { max-width:350px; padding:1rem; background:radial-gradient(circle at 1px 1px,#ffffff12 1px,transparent 1.5px),radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--color-lime) 23%,transparent),transparent 65%),radial-gradient(ellipse at 100% 70%,color-mix(in srgb,var(--color-stamp) 15%,transparent),transparent 65%),var(--color-ink); background-size:18px 18px,100% 100%,100% 100%,100% 100%; }
+.demo-poster-heading { margin-bottom:.8rem; }
+.demo-poster-heading > span { display:inline-block; background:var(--color-lime); color:var(--color-ink); border-radius:999px; padding:.3rem .65rem; font:700 .65rem var(--font-mono); }
+.demo-poster-heading p { font:400 1.2rem var(--font-display); margin:.55rem 0 .1rem; }
+.demo-poster-heading > div { display:flex; align-items:baseline; gap:.4rem; }
+.demo-poster-heading strong { font:400 clamp(2.8rem,5vw,3.7rem)/1 var(--font-display); color:var(--color-lime); }
+.demo-poster-heading b { font:400 1.25rem var(--font-display); }
+.demo-poster-heading small { font:600 .62rem var(--font-mono); color:var(--color-paper); }
+.vibrant-demo .landing-paper { font-size:.61rem; max-width:280px; margin:auto; background:repeating-linear-gradient(0deg,#00000005 0 1px,transparent 1px 3px),var(--color-paper); animation:demo-print-in .65s ease-out both; }
+.vibrant-demo .demo-printer { max-width:290px; margin:auto; }
+.demo-print-cta { display:flex; align-items:center; justify-content:center; gap:.6rem; width:100%; margin-top:.85rem; background:var(--color-lime); color:var(--color-ink); border-radius:999px; min-height:40px; font:400 1.1rem var(--font-display); }
+.demo-print-cta:hover { filter:brightness(1.08); }
+@keyframes demo-print-in { from { opacity:0; transform:translateY(-8px) rotate(-.65deg); } to { opacity:1; transform:translateY(0) rotate(-.65deg); } }
+@media(prefers-reduced-motion:reduce) { .vibrant-demo .landing-paper { animation:none; } }
+@media(max-width:760px) { .landing-hero { grid-template-columns:1fr; } .vibrant-demo { max-width:350px; } }
