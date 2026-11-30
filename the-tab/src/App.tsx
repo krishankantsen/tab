@@ -522,7 +522,7 @@ export default function App() {
 
         <RealityCheck metrics={metrics} hourlyRate={hourlyRate} />
         <SubscriptionAudit items={items} />
-        <RenewalPlanner items={items} /> monthly={metrics.activeMonthly} />
+        <RenewalPlanner items={items} monthly={metrics.activeMonthly} />
         <SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} />
       </main>
 
