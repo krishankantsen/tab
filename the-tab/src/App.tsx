@@ -244,7 +244,7 @@ export default function App() {
     setFromSharedLink(false);
     reprint();
     if (typeof window !== 'undefined' && window.location.search) {
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, '', `${window.location.pathname}?currency=${currency}`);
     }
   };
 
