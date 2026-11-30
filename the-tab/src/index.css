@@ -325,3 +325,32 @@ body { background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--c
 .auth-google:disabled { opacity:.6; }
 .auth-switch { color:var(--color-lime); font-size:.875rem; min-height:44px; }
 .tab-auth-content small { text-align:center; color:var(--color-mute); font-size:.75rem; }
+
+/* Signature receipt showcase and unified workspace navigation. */
+.landing-hero { align-items:center; grid-template-columns:minmax(0,1fr) minmax(0,.85fr); }
+.landing-demo { position:relative; background:radial-gradient(circle at 1px 1px,var(--color-line) 1px,transparent 1.5px),radial-gradient(ellipse at 100% 60%,color-mix(in srgb,var(--color-stamp) 12%,transparent),transparent 65%),var(--color-ink); background-size:24px 24px,100% 100%,100% 100%; padding:1.5rem clamp(1rem,3vw,2.5rem); }
+.demo-printer { height:14px; border-radius:20px; background:var(--color-ink-3); border:1px solid var(--color-line); position:relative; z-index:1; margin:0 -.4rem; }
+.demo-printer span { position:absolute; right:12px; top:4px; width:5px; height:5px; border-radius:50%; background:var(--color-lime); }
+.landing-paper { transform:rotate(-.65deg); padding:1.5rem clamp(.9rem,2.5vw,1.7rem); clip-path:polygon(0 0,100% 0,100% 100%,0 100%); position:relative; font-size:clamp(.65rem,1.1vw,.8rem); }
+@supports (mask: radial-gradient(#000,transparent)) { .landing-paper { mask: conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/14px 7px repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 7px repeat-x,linear-gradient(#000 0 0) center/100% calc(100% - 14px) no-repeat; } }
+.demo-receipt-heading { text-align:center; margin-bottom:1rem; }
+.demo-receipt-heading h2 { font-family:var(--font-mono); font-weight:800; font-size:1.7rem; margin:0 0 .3rem; letter-spacing:.05em; }
+.demo-meta { display:grid; grid-template-columns:1fr auto; gap:.3rem; }
+.demo-meta span:nth-child(even) { text-align:right; }
+.demo-rule { border-top:1px dashed #a39c82; margin:.8rem 0; }
+.landing-paper .landing-line { font-size:inherit; padding:.25rem 0; align-items:baseline; }
+.landing-line > :last-child { flex-shrink:0; text-align:right; }
+.demo-muted { color:#6b6552; font-size:.85em; }
+.demo-burn { font-size:1.12em!important; margin-bottom:.3rem; }
+.demo-red { color:var(--color-stamp); }
+.demo-verdict { text-align:center; margin:1.3rem 0 .8rem; }
+.demo-verdict strong { display:inline-block; border:4px double var(--color-stamp); color:var(--color-stamp); padding:.55rem .65rem; transform:rotate(-3deg); font-size:1.25em; }
+.demo-caption { text-align:center; line-height:1.5; }
+.demo-barcode { display:block; width:75%; height:32px; margin:1.1rem auto .4rem; }
+.demo-note { display:block; text-align:center; color:var(--color-mute); font-size:.75rem; margin-top:1rem; }
+.workspace-nav-inner { gap:.5rem; padding-block:.65rem; }
+.workspace-nav button { display:inline-flex; align-items:center; justify-content:center; gap:.6rem; padding:.7rem 1.15rem; }
+.workspace-nav button[aria-current="page"] { background:var(--color-lime); color:var(--color-ink); border-color:var(--color-lime); }
+#top main section:not(#receipt-section) h2:not(.font-display) { overflow-wrap:anywhere; }
+#top main #catalog h3 { letter-spacing:-.02em; }
+@media(max-width:760px) { .landing-hero { grid-template-columns:1fr; } .landing-paper { font-size:.72rem; } .workspace-nav button { padding:.6rem .8rem; gap:.4rem; font-size:.8rem; } .workspace-nav button svg { width:16px; height:16px; } }
