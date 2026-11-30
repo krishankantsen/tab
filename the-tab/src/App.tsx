@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Scissors, LayoutDashboard, Layers, Receipt, PiggyBank, CalendarDays } from 'lucide-react';
 import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
 import { CatalogPanel } from './components/CatalogPanel';
+import { usePlan, ProBadge } from './components/ProGate';
 import { Header } from './components/Header';
 import { RealityCheck } from './components/RealityCheck';
 import { ThermalReceipt, type CopiedState } from './components/ThermalReceipt';
@@ -88,6 +89,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 export default function App({ guest = false, profile, onSignup }: { guest?: boolean; profile?: { name?: string | null; email?: string | null } | null; onSignup?: () => void }) {
+  const plan = usePlan();
   const initial = useMemo(() => loadInitialState(), []);
 
   const [customerName, setCustomerName] = useState(initial.customerName);
@@ -504,10 +506,10 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
           </div>
         </div>
 
-        <section hidden={view !== 'overview'} className="quiet-overview"><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button mt-4" onClick={() => navigate('receipt')}>View your receipt <span aria-hidden="true">↗</span></button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
-        <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
-        <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
-        <section hidden={guest || view !== 'account'}><CloudControls /><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
+        <section hidden={view !== 'overview'} className="quiet-overview"><div className="pro-grid"><article className="pro-panel"><h2>10-year opportunity cost</h2><div className="pro-price">{formatCurrency(metrics.activeTenYear)}</div><p>Estimated at 8% annual return.</p></article><article className="pro-panel"><h2>Biggest offender</h2><div className="text-xl font-semibold">{metrics.topOffender?.name ?? "Nothing to slash yet"}</div>{metrics.topOffender && <><p>{formatCurrency(metrics.topOffender.monthly)}/mo</p><button className="account-button mt-4" onClick={() => navigate("receipt")}>Review receipt</button></>}</article></div><article className="pro-panel"><h2>Spending by category</h2>{metrics.categoryBreakdown.length ? metrics.categoryBreakdown.map(c => <div key={c.category} className="mt-4"><div className="flex justify-between gap-2 text-sm"><span>{c.label}</span><span>{formatCurrency(c.monthly)}</span></div><div className="h-2 rounded-full bg-ink-3 mt-2 overflow-hidden"><div className="h-full bg-lime rounded-full" style={{width:Math.min(100,Math.max(0,c.percentage))+"%"}}/></div></div>) : <p>Add subscriptions to see your breakdown.</p>}</article><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button mt-4" onClick={() => navigate('receipt')}>View your receipt <span aria-hidden="true">↗</span></button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
+        <div hidden={view !== 'savings'} className="full-workspace"><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
+        <div hidden={view !== 'renewals'} className="full-workspace"><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
+        <section hidden={guest || view !== 'account'}><CloudControls /><section className="pro-panel mt-4"><h2>Your plan {plan !== "free" && <ProBadge/>}</h2><p>{plan === "free" ? "Free plan" : plan === "trial" ? "Pro trial" : "Tab Pro"}</p><a href="/billing" className="account-button mt-4 inline-flex">Billing</a> <a href="/pricing" className="account-button mt-4 inline-flex">Compare plans</a></section><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
       </main>
 
       <footer className="border-t border-line">
@@ -582,7 +584,7 @@ function SavingsLab({ items, monthly, saved, hourlyRate }: { items: TabItem[]; m
           <div className="space-y-3 max-h-80 overflow-y-auto">
             {active.map(item => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_72px] gap-2 items-center">
               <label htmlFor={'uses-' + item.id} className="text-sm truncate">{item.name}</label>
-              <input id={'uses-' + item.id} className={field} type="number" min="0" max="1000" value={uses[item.id] ?? ''} placeholder="Uses" onChange={e => setUses(prev => ({ ...prev, [item.id]: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) }))} />
+              <input id={'uses-' + item.id} className={field} type="number" min="0" max="1000" value={uses[item.id] ?? ''} placeholder="0" step="1" aria-label={'Monthly uses for ' + item.name} style={{minWidth:90}} onChange={e => setUses(prev => ({ ...prev, [item.id]: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) }))} />
               <p className="col-span-2 text-xs text-mute">{uses[item.id] > 0 ? formatCurrency(toMonthlyCost(item.price, item.frequency) / uses[item.id]) + ' per use' : uses[item.id] === 0 ? 'Unused — consider cancelling' : 'Enter monthly usage'}</p>
             </div>)}
           </div>
@@ -661,7 +663,7 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
         <p className="text-xs text-mute">{due.length} recorded next payments or trial expiries within 30 days. Does not include repeated charges.</p>
         {upcoming.map(({ item, renewal, days }) => <div key={item.id} className="flex justify-between gap-3 border-b border-line pb-2 text-sm"><span>{item.name} · {renewal.trial ? 'Trial ends' : 'Renews'}</span><span className={days <= 3 ? 'text-lime font-bold' : 'text-mute'}>{days < 0 ? 'Overdue' : days === 0 ? 'Today' : 'In ' + days + ' days'}</span></div>)}
         {upcoming.length === 0 && <p className="text-sm text-mute">Add renewal dates below to get started.</p>}
-        <button type="button" disabled={!upcoming.length} onClick={exportCalendar} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-40">Export calendar reminders</button>
+        <button type="button" disabled={!upcoming.length} title={!upcoming.length ? "Add a renewal date to export reminders" : "Export calendar reminders"} onClick={exportCalendar} className="rounded-md bg-lime text-ink font-bold px-4 py-2 disabled:opacity-40">Export calendar reminders</button>
         <p className="text-xs text-mute">Import the calendar file into your calendar app. Reminder delivery depends on that app. Dates are manually maintained.</p>
       </article>
       <article className="rounded-lg border-2 border-line bg-ink-2 p-5 space-y-4 min-w-0">
