@@ -314,7 +314,7 @@ export default function App() {
     if (!next) playPop();
   };
 
-  const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>('overview');
+  const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>(() => fromSharedLink ? 'receipt' : 'overview');
   const tabs = [
     ['overview', 'Overview'], ['subscriptions', 'Subscriptions'], ['receipt', 'Receipt'],
     ['savings', 'Savings'], ['renewals', 'Renewals'], ['account', 'Account'],
@@ -370,10 +370,13 @@ export default function App() {
         )}
 
         <div className="workspace-heading">
-          <div><h1>{tabs.find(([id]) => id === view)?.[1]}</h1><p>{{overview:'A clear picture of your recurring spending.',subscriptions:'Choose the services you pay for.',receipt:'Review your costs and share your receipt.',savings:'Explore ways to spend less.',renewals:'Keep track of upcoming payments.',account:'Manage your preferences and data.'}[view]}</p></div>
-          {(view === 'overview' || view === 'subscriptions') && <button className="workspace-primary" onClick={() => navigate(view === 'subscriptions' ? 'receipt' : 'subscriptions')}>{view === 'subscriptions' ? 'Review receipt' : 'Manage subscriptions'}</button>}
+          <div><h1>{tabs.find(([id]) => id === view)?.[1]}</h1><p>{{overview:'Know what you pay for. Keep what matters.',subscriptions:'Choose the services you pay for.',receipt:'Review your costs and share your receipt.',savings:'Explore ways to spend less.',renewals:'Keep track of upcoming payments.',account:'Manage your preferences and data.'}[view]}</p></div>
+          {view === 'subscriptions' && <button className="workspace-primary" onClick={() => navigate(view === 'subscriptions' ? 'receipt' : 'subscriptions')}>{view === 'subscriptions' ? 'Review receipt' : 'Manage subscriptions'}</button>}
         </div>
-        <div className="workspace-metrics" hidden={view !== "overview"}>{[['Monthly spending',metrics.activeMonthly],['Annual spending',metrics.activeAnnual],['Monthly savings',metrics.savedMonthly]].map(([label,value]) => <div key={label}><p>{label}</p><strong>{formatCurrency(Number(value))}</strong></div>)}</div>
+        <section className="spending-hero" hidden={view !== 'overview'} aria-label="Spending summary">
+          <div className="spending-main"><span className="spending-label">YOUR MONTHLY TAB</span><strong>{formatCurrency(metrics.activeMonthly)}</strong><p>{metrics.activeCount} active subscriptions and habits</p><button className="workspace-primary" onClick={() => navigate('subscriptions')}>Manage subscriptions <span aria-hidden="true">↗</span></button></div>
+          <div className="spending-side"><div><span className="spending-label">Annual spending</span><strong>{formatCurrency(metrics.activeAnnual)}</strong></div><div><span className="spending-label">Monthly savings</span><strong className="text-lime">{formatCurrency(metrics.savedMonthly)}</strong></div></div>
+        </section>
         <div className={'block'} hidden={!['overview','subscriptions','receipt'].includes(view)}>
           <div className="min-w-0" hidden={view !== "subscriptions"}>
             {/* Hero */}
@@ -499,7 +502,7 @@ export default function App() {
           </div>
         </div>
 
-        <section hidden={view !== 'overview'} className="quiet-overview"><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button primary mt-4" onClick={() => navigate('subscriptions')}>{metrics.activeCount ? 'Edit subscriptions' : 'Add subscriptions'}</button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
+        <section hidden={view !== 'overview'} className="quiet-overview"><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button mt-4" onClick={() => navigate('receipt')}>View your receipt <span aria-hidden="true">↗</span></button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
         <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
         <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
         <section hidden={view !== 'account'}><CloudControls /><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
