@@ -1,6 +1,6 @@
 import { signIn, signOut } from 'next-auth/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Scissors } from 'lucide-react';
+import { RotateCcw, Scissors, LayoutDashboard, Layers, Receipt, PiggyBank, CalendarDays } from 'lucide-react';
 import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
 import { CatalogPanel } from './components/CatalogPanel';
 import { Header } from './components/Header';
@@ -317,8 +317,8 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
 
   const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>(() => fromSharedLink ? 'receipt' : guest ? 'subscriptions' : 'overview');
   const tabs = [
-    ['overview', 'Overview'], ['subscriptions', 'Subscriptions'], ['receipt', 'Receipt'],
-    ['savings', 'Savings'], ['renewals', 'Renewals'], ['account', 'Account'],
+    ['overview', 'Overview', LayoutDashboard], ['subscriptions', 'Subscriptions', Layers], ['receipt', 'Receipt', Receipt],
+    ['savings', 'Savings', PiggyBank], ['renewals', 'Renewals', CalendarDays], ['account', 'Account', LayoutDashboard],
   ] as const;
   function navigate(next: typeof view) {
     setView(next);
@@ -330,7 +330,7 @@ export default function App({ guest = false, profile, onSignup }: { guest?: bool
   return (
     <div id="top" className="min-h-screen text-paper">
       <Header guest={guest} profile={profile} onHome={() => { if (guest) window.location.assign("/"); else navigate("overview"); }} onAccount={() => { if (guest) onSignup?.(); else navigate("account"); }} />
-      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => guest ? id === 'subscriptions' || id === 'receipt' : id !== 'account').map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
+      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => guest ? id === 'subscriptions' || id === 'receipt' : id !== 'account').map(([id,label,Icon]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>)}</div></nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
         {guest && <aside className="guest-upgrade"><div><strong>Your free receipt</strong><p>Create, print and download without an account. Sign up to unlock savings, renewals and cloud backup.</p></div><button className="account-button" onClick={onSignup}>Get a free account</button></aside>}
