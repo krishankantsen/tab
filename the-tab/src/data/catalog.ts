@@ -231,7 +231,15 @@ export const EQUIVALENCE_BENCHMARKS: EquivalenceBenchmark[] = [
 ];
 
 /** Regional estimates; editable by the user, not live provider quotes. */
-export const currency = new URLSearchParams(window.location.search).get('currency') === 'INR' || (!new URLSearchParams(window.location.search).has('currency') && !new URLSearchParams(window.location.search).has('i') && !new URLSearchParams(window.location.search).has('c') && localStorage.getItem('tab-currency') === 'INR') ? 'INR' : 'USD';
+/** Resolve explicit share currency before the saved preference; legacy shares use USD. */
+function resolveCurrency(): 'USD' | 'INR' {
+  if (typeof window === 'undefined') return 'USD';
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('currency')) return params.get('currency') === 'INR' ? 'INR' : 'USD';
+  if (['i', 'c', 'n', 'r'].some(key => params.has(key))) return 'USD';
+  try { return window.localStorage.getItem('tab-currency') === 'INR' ? 'INR' : 'USD'; } catch { return 'USD'; }
+}
+export const currency = resolveCurrency();
 export const currencySymbol = currency === 'INR' ? '₹' : '$';
 const indiaPrices: Record<string, number> = { netflix:499, spotify:139, youtube:149, 'apple-tv':99, crunchyroll:99, audible:199, kindle:169, 'ai-chat-pro':1999, icloud:749, 'amazon-prime':1499, 'daily-coffee':150, snacks:50, 'gym-standard':1500, internet:799, 'phone-plan':299, 'takeout-habit':100, 'boutique-fitness':3000, 'ps-plus':849, steam:500, 'card-fee':1000 };
 const indiaNames: Record<string,string> = { 'hbo-max':'JioHotstar', 'disney-bundle':'SonyLIV', 'uber-one':'Swiggy One', dashpass:'Zomato Gold' };
