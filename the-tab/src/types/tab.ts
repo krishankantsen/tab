@@ -1,4 +1,4 @@
-export type BillingFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export type BillingFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export type CategoryId =
   | 'streaming'
@@ -7,7 +7,6 @@ export type CategoryId =
   | 'fitness'
   | 'lifestyle'
   | 'gaming'
-  | 'learning'
   | 'home';
 
 export interface CatalogItem {
@@ -31,10 +30,6 @@ export interface TabItem {
   frequency: BillingFrequency;
   cut: boolean;
   isCustom?: boolean;
-  /** Optional custom tile colour, never used to recolour the site palette. */
-  color?: string;
-  /** Optional initial date; ongoing date edits are kept in the renewal store. */
-  renewalDate?: string;
 }
 
 export interface PresetProfile {

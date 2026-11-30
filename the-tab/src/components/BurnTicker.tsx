@@ -1,4 +1,3 @@
-import { currency, currencySymbol } from '../data/catalog';
 import { useEffect, useState } from 'react';
 
 interface BurnTickerProps {
@@ -21,13 +20,13 @@ export function BurnTicker({ annual }: BurnTickerProps) {
   const spent = (annual / SECONDS_PER_YEAR) * elapsedSeconds;
 
   const [whole, fraction] = spent.toFixed(4).split('.');
-  const wholeFormatted = Number(whole).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US');
+  const wholeFormatted = Number(whole).toLocaleString('en-IN');
 
   return (
     <div
       className="inline-flex items-center gap-3 pl-3.5 pr-4 py-2.5 rounded-full border border-line bg-ink-2"
       role="status"
-      aria-label={`Spent so far this year: ${wholeFormatted} ${currency}`}
+      aria-label={`Spent so far this year: ${wholeFormatted} rupees`}
     >
       <span className="relative flex w-2.5 h-2.5" aria-hidden="true">
         <span className="absolute inset-0 rounded-full bg-stamp animate-blink" />
@@ -37,7 +36,7 @@ export function BurnTicker({ annual }: BurnTickerProps) {
         Spent since Jan 1
       </span>
       <span className="font-mono text-base sm:text-lg font-bold tabular-nums text-paper">
-        {currencySymbol}{wholeFormatted}
+        ₹{wholeFormatted}
         <span className="text-stamp">.{fraction}</span>
       </span>
     </div>

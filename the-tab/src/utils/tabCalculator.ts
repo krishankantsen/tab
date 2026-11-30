@@ -1,6 +1,5 @@
 import {
   CATALOG_ITEMS,
-  currency,
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   EQUIVALENCE_BENCHMARKS,
@@ -30,8 +29,6 @@ export function toMonthlyCost(price: number, frequency: BillingFrequency): numbe
       return (price * 52) / 12;
     case 'monthly':
       return price;
-    case 'quarterly':
-      return price / 3;
     case 'yearly':
       return price / 12;
   }
@@ -45,8 +42,6 @@ export function formatFrequencyShort(frequency: BillingFrequency): string {
       return '/wk';
     case 'monthly':
       return '/mo';
-    case 'quarterly':
-      return '/quarter';
     case 'yearly':
       return '/yr';
   }
@@ -88,7 +83,7 @@ export function classifyVerdict(
     };
   }
 
-  if (savedMonthly >= activeMonthly && savedMonthly >= (currency === 'INR' ? 1500 : 40)) {
+  if (savedMonthly >= activeMonthly && savedMonthly >= 40) {
     return {
       stamp: 'RUTHLESS AUDITOR',
       subtitle: 'Cut more than half your tab. Future-you just sent a thank-you note.',
@@ -103,7 +98,6 @@ export function classifyVerdict(
     fitness: 0,
     lifestyle: 0,
     gaming: 0,
-    learning: 0,
     home: 0,
   };
 
@@ -115,7 +109,7 @@ export function classifyVerdict(
     categoryTotals[cat] > categoryTotals[best] ? cat : best
   );
 
-  if (activeMonthly >= (currency === 'INR' ? 15000 : 420)) {
+  if (activeMonthly >= 35000) {
     return {
       stamp: 'SILICON VALLEY PAYROLL',
       subtitle: 'You are personally funding at least three Series B growth teams.',
@@ -123,7 +117,7 @@ export function classifyVerdict(
     };
   }
 
-  if (activeMonthly < (currency === 'INR' ? 1500 : 45)) {
+  if (activeMonthly < 3800) {
     return {
       stamp: 'FREE-TRIAL NINJA',
       subtitle: 'Lean, disciplined, and probably remembers to cancel before day 7.',
@@ -131,7 +125,7 @@ export function classifyVerdict(
     };
   }
 
-  if (dominantCategory === 'food-delivery' && categoryTotals['food-delivery'] >= (currency === 'INR' ? 3000 : 90)) {
+  if (dominantCategory === 'food-delivery' && categoryTotals['food-delivery'] >= 7500) {
     return {
       stamp: 'LITTLE TREAT ECONOMY',
       subtitle: 'Caffeine, convenience fees, and vibes account for most of this slip.',
@@ -139,7 +133,7 @@ export function classifyVerdict(
     };
   }
 
-  if (dominantCategory === 'ai-work' && categoryTotals['ai-work'] >= (currency === 'INR' ? 3000 : 50)) {
+  if (dominantCategory === 'ai-work' && categoryTotals['ai-work'] >= 4200) {
     return {
       stamp: 'RENTING INTELLIGENCE',
       subtitle: 'Paying monthly to outsource thinking, writing, and 2TB of screenshots.',
@@ -147,15 +141,15 @@ export function classifyVerdict(
     };
   }
 
-  if (dominantCategory === 'streaming' && categoryTotals.streaming >= (currency === 'INR' ? 1000 : 55)) {
+  if (dominantCategory === 'streaming' && categoryTotals.streaming >= 4600) {
     return {
       stamp: 'AD-FREE ARISTOCRAT',
-      subtitle: 'Pays a premium each month to avoid 15-second commercials and still scrolls 20 minutes.',
+      subtitle: 'Pays ₹5,000+ a month to avoid 15-second commercials and still scrolls 20 minutes.',
       code: 'REF-404-BINGE',
     };
   }
 
-  if (dominantCategory === 'fitness' && categoryTotals.fitness >= (currency === 'INR' ? 2000 : 60)) {
+  if (dominantCategory === 'fitness' && categoryTotals.fitness >= 5000) {
     return {
       stamp: 'ASPIRATIONAL ATHLETE',
       subtitle: 'Optimistic monthly billing for the healthiest version of yourself.',
@@ -165,13 +159,13 @@ export function classifyVerdict(
 
   return {
     stamp: 'QUIETLY SUBSCRIBED',
-    subtitle: 'Death by a dozen recurring charges you forgot existed until right now.',
+    subtitle: 'Death by a dozen ₹999 charges you forgot existed until right now.',
     code: 'REF-2026-DRIP',
   };
 }
 
 export function calculateTabMetrics(items: TabItem[], hourlyRate: number): TabMetrics {
-  const safeHourlyRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : currency === 'INR' ? 375 : 25;
+  const safeHourlyRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : 480;
 
   const activeItems = items.filter((item) => !item.cut);
   const cutItems = items.filter((item) => item.cut);
@@ -230,7 +224,7 @@ export function calculateTabMetrics(items: TabItem[], hourlyRate: number): TabMe
     const quantity = baseAmount / bench.unitCost;
     const formatted =
       quantity >= 10
-        ? Math.round(quantity).toLocaleString('en-US')
+        ? Math.round(quantity).toLocaleString('en-IN')
         : quantity >= 1
           ? quantity.toFixed(1)
           : quantity > 0
@@ -278,9 +272,9 @@ export function calculateTabMetrics(items: TabItem[], hourlyRate: number): TabMe
 }
 
 export function formatCurrency(amount: number, decimals: number = 2): string {
-  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency,
+    currency: 'INR',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(amount);
@@ -351,7 +345,6 @@ const VALID_FREQUENCIES = new Set<BillingFrequency>([
   'daily',
   'weekly',
   'monthly',
-  'quarterly',
   'yearly',
 ]);
 const VALID_CATEGORIES = new Set<CategoryId>(CATEGORY_ORDER);
@@ -366,7 +359,6 @@ const VALID_CATEGORIES = new Set<CategoryId>(CATEGORY_ORDER);
  */
 export function encodeShareParams(payload: SharedTabPayload): string {
   const params = new URLSearchParams();
-  params.set('currency', currency);
   const trimmedName = payload.name.trim();
   if (trimmedName) params.set('n', trimmedName.slice(0, 32));
   if (Number.isFinite(payload.hourlyRate) && payload.hourlyRate > 0) {
@@ -407,14 +399,14 @@ export function encodeShareParams(payload: SharedTabPayload): string {
 
 export function decodeShareParams(search: string): SharedTabPayload | null {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
-  if (!params.has('i') && !params.has('c') && !params.has('n') && !params.has('r')) {
+  if (!params.has('i') && !params.has('c') && !params.has('n')) {
     return null;
   }
 
   const catalogById = new Map(CATALOG_ITEMS.map((c) => [c.id, c]));
   const name = (params.get('n') ?? '').slice(0, 32);
   const rawRate = Number(params.get('r'));
-  const hourlyRate = Number.isFinite(rawRate) && rawRate > 0 && rawRate <= (currency === 'INR' ? 500000 : 5000) ? rawRate : currency === 'INR' ? 480 : 32;
+  const hourlyRate = Number.isFinite(rawRate) && rawRate > 0 && rawRate <= 100000 ? rawRate : 480;
 
   const items: TabItem[] = [];
   const seenIds = new Set<string>();
@@ -435,7 +427,7 @@ export function decodeShareParams(search: string): SharedTabPayload | null {
           cut = true;
         } else {
           const parsed = Number(extra);
-          if (Number.isFinite(parsed) && parsed > 0 && parsed <= (currency === 'INR' ? 1000000 : 10000)) {
+          if (Number.isFinite(parsed) && parsed > 0 && parsed <= 10000) {
             price = parsed;
           }
         }
@@ -463,7 +455,7 @@ export function decodeShareParams(search: string): SharedTabPayload | null {
         !cName ||
         !Number.isFinite(parsedPrice) ||
         parsedPrice <= 0 ||
-        parsedPrice > (currency === 'INR' ? 1000000 : 10000)
+        parsedPrice > 10000
       ) {
         continue;
       }

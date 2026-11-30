@@ -1,9 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   Check,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Dumbbell,
   Gamepad2,
   Home,
@@ -20,8 +17,6 @@ import {
 } from 'lucide-react';
 import {
   CATALOG_ITEMS,
-  currency,
-  currencySymbol,
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   CATEGORY_TAGLINES,
@@ -40,7 +35,6 @@ const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
   fitness: Dumbbell,
   lifestyle: ShoppingBag,
   gaming: Gamepad2,
-  learning: BookOpen,
   home: Home,
 };
 
@@ -50,16 +44,11 @@ interface CatalogPanelProps {
   onSelectMany: (catalogIds: string[]) => void;
   onClearAll: () => void;
   onUpdateItemPrice: (itemId: string, newPrice: number) => void;
-  onUpdateItemCycle: (itemId: string, cycle: BillingFrequency) => void;
-  onRemoveCustomItem: (itemId:string)=>void;
-  onReviewReceipt: () => void;
   onAddCustomItem: (item: {
     name: string;
     price: number;
     frequency: BillingFrequency;
     category: CategoryId;
-    renewalDate?:string;
-    color?:string;
   }) => void;
 }
 
@@ -69,23 +58,16 @@ export function CatalogPanel({
   onSelectMany,
   onClearAll,
   onUpdateItemPrice,
-  onUpdateItemCycle,
-  onRemoveCustomItem,
-  onReviewReceipt,
   onAddCustomItem,
 }: CatalogPanelProps) {
   const [activeCategory, setActiveCategory] = useState<'all' | CategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState<'catalog' | 'price-desc' | 'price-asc' | 'name'>('catalog');
-  const categoryScroller = useRef<HTMLDivElement>(null);
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   const [customName, setCustomName] = useState('');
   const [customPrice, setCustomPrice] = useState('');
   const [customFrequency, setCustomFrequency] = useState<BillingFrequency>('monthly');
   const [customCategory, setCustomCategory] = useState<CategoryId>('lifestyle');
-  const [customRenewalDate,setCustomRenewalDate]=useState('');
-  const [customColor,setCustomColor]=useState('#D4FF4F');
   const [formError, setFormError] = useState('');
 
   const selectedById = new Map(selectedItems.map((item) => [item.id, item]));
@@ -99,15 +81,6 @@ export function CatalogPanel({
       item.note.toLowerCase().includes(q) ||
       CATEGORY_LABELS[item.category].toLowerCase().includes(q);
     return matchesCategory && matchesQuery;
-  }).sort((a, b) => {
-    const price = (entry: typeof a) => {
-      const selected = selectedById.get(entry.id);
-      return toMonthlyCost(selected?.price ?? entry.price, selected?.frequency ?? entry.frequency);
-    };
-    if (sortOrder === 'price-desc') return price(b) - price(a);
-    if (sortOrder === 'price-asc') return price(a) - price(b);
-    if (sortOrder === 'name') return a.name.localeCompare(b.name);
-    return 0;
   });
 
   const selectedMonthly = selectedItems
@@ -133,11 +106,11 @@ export function CatalogPanel({
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setFormError('Enter a valid amount greater than zero.');
+      setFormError('Enter a valid amount greater than ₹0.');
       return;
     }
-    if (parsedPrice > (currency === 'INR' ? 1000000 : 10000)) {
-      setFormError(`Amount must be ${formatCurrency(currency === 'INR' ? 1000000 : 10000, 0)} or less.`);
+    if (parsedPrice > 1000000) {
+      setFormError('Amount must be ₹10,00,000 or less.');
       return;
     }
 
@@ -146,16 +119,12 @@ export function CatalogPanel({
       price: parsedPrice,
       frequency: customFrequency,
       category: customCategory,
-      renewalDate:customRenewalDate||undefined,
-      color:customColor,
     });
 
     setCustomName('');
     setCustomPrice('');
     setCustomFrequency('monthly');
     setCustomCategory('lifestyle');
-    setCustomRenewalDate('');
-    setCustomColor('#D4FF4F');
     setFormError('');
     setShowCustomForm(false);
   };
@@ -163,12 +132,13 @@ export function CatalogPanel({
   return (
     <section id="catalog" aria-labelledby="catalog-heading" className="min-w-0">
       <div>
-        
-        <h2 id="catalog-heading" className="font-sans text-xl font-semibold text-paper">
-          Browse services
+        <p className="text-[11px] font-bold tracking-[0.16em] text-lime uppercase">Step 1</p>
+        <h2 id="catalog-heading" className="text-5xl sm:text-7xl text-paper mt-1 leading-[0.92]">
+          RING UP YOUR HABITS
         </h2>
         <p className="text-base text-mute mt-3 max-w-lg leading-relaxed">
-          Select a service to add it to your tab. You can adjust its price.
+          Tap everything that hits your card. Your receipt prints live. Edit any price if your
+          tier costs more.
         </p>
 
         <div className="mt-6 flex flex-wrap items-stretch gap-3">
@@ -198,7 +168,7 @@ export function CatalogPanel({
             ) : (
               <>
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Add custom subscription</span>
+                <span>Add something I pay for</span>
               </>
             )}
           </button>
@@ -239,7 +209,7 @@ export function CatalogPanel({
                 htmlFor="custom-item-price"
                 className="block text-xs font-semibold text-mute mb-1.5"
               >
-                Price ({currencySymbol})
+                Price (₹)
               </label>
               <input
                 id="custom-item-price"
@@ -273,7 +243,6 @@ export function CatalogPanel({
                 <option value="daily">Daily (22d/mo)</option>
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
                 <option value="yearly">Yearly</option>
               </select>
             </div>
@@ -300,10 +269,6 @@ export function CatalogPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 mt-4">
-            <label className="text-sm">Next renewal date<input type="date" className="pro-input" value={customRenewalDate} onChange={event=>setCustomRenewalDate(event.target.value)}/></label>
-            <label className="text-sm">Logo tile colour<input type="color" className="block mt-2 w-16 h-10 cursor-pointer" value={customColor} onChange={event=>setCustomColor(event.target.value)}/></label>
-          </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div role="alert" aria-live="polite" className="text-sm text-stamp font-semibold">
               {formError}
@@ -312,21 +277,16 @@ export function CatalogPanel({
               type="submit"
               className="px-4 h-10 text-sm font-bold text-ink bg-lime rounded-md hover:brightness-95 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Add subscription
+              Add to Receipt
             </button>
           </div>
         </form>
       )}
 
-      {selectedItems.some(item=>item.isCustom)&&<section className="mt-8" aria-label="Custom subscriptions"><h3 className="font-display text-3xl mb-4">YOUR CUSTOM ITEMS</h3><div className="grid grid-cols-1 md:grid-cols-2 gap-3">{selectedItems.filter(item=>item.isCustom).map(item=><article key={item.id} className="pro-panel"><div className="flex items-center gap-3 mb-4"><span className="grid place-items-center rounded-lg w-12 h-12 text-ink font-bold" style={{background:item.color||'#D4FF4F'}}>{item.name.trim().slice(0,2).toUpperCase()}</span><strong>{item.name}</strong></div><div className="flex flex-wrap gap-3 items-center"><label className="text-sm">Price<input type="number" min=".01" step=".5" className="pro-input max-w-28" value={item.price} onChange={event=>{const amount=Number(event.target.value);if(Number.isFinite(amount)&&amount>0)onUpdateItemPrice(item.id,amount);}}/></label><label className="text-sm">Cycle<select className="pro-input" value={item.frequency} onChange={event=>onUpdateItemCycle(item.id,event.target.value as BillingFrequency)}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option><option value="weekly">Weekly</option><option value="daily">Daily</option></select></label><button className="account-button self-end" onClick={()=>onRemoveCustomItem(item.id)} aria-label={'Remove '+item.name}><Trash2 size={17}/> Remove</button></div></article>)}</div></section>}
-
       {/* Sticky filter bar */}
-      <div className="mt-6 py-3 border-b border-line">
+      <div className="sticky top-16 z-20 -mx-4 sm:-mx-0 px-4 sm:px-0 mt-8 pt-3 pb-3 bg-ink/90 backdrop-blur-md border-b border-line">
         <div className="flex flex-col gap-3">
-          <div className="category-scroll-shell">
-          <button type="button" className="category-arrow" aria-label="Scroll categories left" onClick={() => categoryScroller.current?.scrollBy({left:-280,behavior:'smooth'})}><ChevronLeft size={19}/></button>
           <div
-            ref={categoryScroller}
             role="group"
             aria-label="Filter catalog by category"
             className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 flex-1 min-w-0"
@@ -375,11 +335,9 @@ export function CatalogPanel({
               );
             })}
           </div>
-          <button type="button" className="category-arrow" aria-label="Scroll categories right" onClick={() => categoryScroller.current?.scrollBy({left:280,behavior:'smooth'})}><ChevronRight size={19}/></button>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[160px]">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
               <Search
                 className="w-4 h-4 text-mute absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -396,10 +354,6 @@ export function CatalogPanel({
                 className="w-full pl-9 pr-3 h-10 text-sm bg-ink-2 border-2 border-line rounded-full text-paper placeholder:text-mute/60 focus:outline-none focus:border-lime"
               />
             </div>
-            <label className="sr-only" htmlFor="catalog-sort">Sort services</label>
-            <select id="catalog-sort" value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)} className="h-10 px-3 text-sm rounded-full border-2 border-line bg-ink-2 text-paper">
-              <option value="catalog">Featured</option><option value="price-desc">Price: high first</option><option value="price-asc">Price: low first</option><option value="name">Name A–Z</option>
-            </select>
             <button
               type="button"
               onClick={() => onSelectMany(filteredCatalog.map((item) => item.id))}
@@ -411,7 +365,7 @@ export function CatalogPanel({
             </button>
             <button
               type="button"
-              onClick={() => { if (window.confirm("Remove all subscriptions from your tab?")) onClearAll(); }}
+              onClick={onClearAll}
               disabled={selectedItems.length === 0}
               className="inline-flex items-center gap-1.5 h-10 px-3.5 text-xs font-bold text-stamp border-2 border-stamp/50 rounded-full hover:bg-stamp hover:text-ink transition-colors whitespace-nowrap cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
               title="Remove everything from your receipt"
@@ -432,7 +386,7 @@ export function CatalogPanel({
           </p>
         </div>
       ) : (
-        <div className="mt-6 space-y-8">
+        <div className="mt-8 space-y-14">
           {visibleCategories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat];
             const catItems = filteredCatalog.filter((item) => item.category === cat);
@@ -448,12 +402,12 @@ export function CatalogPanel({
               <div key={cat} id={`cat-${cat}`}>
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-5">
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="grid place-items-center w-9 h-9 rounded-lg bg-ink-3 text-mute shrink-0">
-                      <Icon className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
+                    <span className="grid place-items-center w-14 h-14 rounded-xl bg-paper text-ink -rotate-3 shrink-0">
+                      <Icon className="w-7 h-7" strokeWidth={2.2} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-sans text-xl font-semibold text-paper leading-tight">
-                        {CATEGORY_LABELS[cat]}
+                      <h3 className="text-4xl sm:text-5xl text-paper leading-none">
+                        {CATEGORY_LABELS[cat].toUpperCase()}
                       </h3>
                       <p className="text-sm text-mute mt-1.5">{CATEGORY_TAGLINES[cat]}</p>
                     </div>
@@ -475,8 +429,8 @@ export function CatalogPanel({
                     const isSelected = Boolean(activeEntry);
                     const isCut = Boolean(activeEntry?.cut);
                     const currentPrice = activeEntry ? activeEntry.price : item.price;
-                    const monthlyEq = toMonthlyCost(currentPrice, activeEntry?.frequency ?? item.frequency);
-                    const bigSpender = false;
+                    const monthlyEq = toMonthlyCost(currentPrice, item.frequency);
+                    const bigSpender = monthlyEq >= 50;
 
                     return (
                       <div
@@ -530,10 +484,10 @@ export function CatalogPanel({
                                   /mo
                                 </span>
                               </div>
-                              {(activeEntry?.frequency ?? item.frequency) !== 'monthly' && (
+                              {item.frequency !== 'monthly' && (
                                 <div className="mt-1.5 font-mono text-[11px] text-mute tabular-nums">
                                   billed {formatCurrency(currentPrice)}
-                                  {formatFrequencyShort(activeEntry?.frequency ?? item.frequency)}
+                                  {formatFrequencyShort(item.frequency)}
                                 </div>
                               )}
                             </div>
@@ -580,30 +534,27 @@ export function CatalogPanel({
                               htmlFor={`price-${item.id}`}
                               className="text-xs text-mute whitespace-nowrap"
                             >
-                              Your price ({formatFrequencyShort(activeEntry.frequency).replace('/', 'per ')})
+                              Your price ({formatFrequencyShort(item.frequency).replace('/', 'per ')})
                             </label>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs text-mute">{currencySymbol}</span>
+                              <span className="font-mono text-xs text-mute">₹</span>
                               <input
                                 id={`price-${item.id}`}
                                 type="number"
                                 inputMode="decimal"
                                 step="0.50"
                                 min="0.01"
-                                max={currency === 'INR' ? 1000000 : 10000}
+                                max="10000"
                                 value={activeEntry.price}
                                 onChange={(e) => {
                                   const next = Number(e.target.value);
-                                  if (Number.isFinite(next) && next > 0 && next <= (currency === 'INR' ? 1000000 : 10000)) {
+                                  if (Number.isFinite(next) && next > 0 && next <= 10000) {
                                     onUpdateItemPrice(item.id, next);
                                   }
                                 }}
                                 className="w-24 px-2 py-1.5 text-right font-mono text-sm tabular-nums bg-ink border border-line rounded text-paper focus:outline-none focus:border-lime"
                               />
                             </div>
-                            <select aria-label={'Billing cycle for ' + item.name} value={activeEntry.frequency} onChange={event => onUpdateItemCycle(item.id,event.target.value as BillingFrequency)} className="max-w-[105px] rounded-md border border-line bg-ink text-paper text-xs px-2 py-2">
-                              <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option><option value="weekly">Weekly</option><option value="daily">Daily</option>
-                            </select>
                           </div>
                         )}
                       </div>
@@ -615,7 +566,6 @@ export function CatalogPanel({
           })}
         </div>
       )}
-      <div className="catalog-summary" role="status" aria-live="polite"><div><strong>{selectedItems.filter(item=>!item.cut).length} / {CATALOG_ITEMS.length}</strong><span>{formatCurrency(selectedMonthly)}/mo</span></div><button type="button" className="workspace-primary" onClick={onReviewReceipt}>Review receipt</button></div>
     </section>
   );
 }

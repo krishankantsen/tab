@@ -7,7 +7,6 @@ export const CATEGORY_LABELS: Record<CategoryId, string> = {
   fitness: 'Fitness',
   lifestyle: 'Lifestyle',
   gaming: 'Games & Social',
-  learning: 'Learning & Reading',
   home: 'Home & Money',
 };
 
@@ -18,7 +17,6 @@ export const CATEGORY_TAGLINES: Record<CategoryId, string> = {
   fitness: 'Paying monthly to feel guilty',
   lifestyle: 'Memberships you forgot you had',
   gaming: 'Hundreds of games, one that you play',
-  learning: 'Knowledge is priceless. The apps have a price.',
   home: 'Boring bills that quietly add up',
 };
 
@@ -29,7 +27,6 @@ export const CATEGORY_ORDER: CategoryId[] = [
   'fitness',
   'lifestyle',
   'gaming',
-  'learning',
   'home',
 ];
 
@@ -57,8 +54,8 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
   c('peacock', 'Peacock Premium', 'streaming', 13.99, 'monthly', 'For the one show everyone mentioned', 'PK', '#ffd23f'),
   c('crunchyroll', 'Crunchyroll', 'streaming', 9.99, 'monthly', 'Watchlist: 214. Watched: 3.', 'CR', '#ff9a3d'),
   c('youtube-tv', 'YouTube TV', 'streaming', 82.99, 'monthly', 'Cable, but with extra steps', 'TV', '#ff4b4b'),
-  c('audible', 'Audible', 'learning', 14.95, 'monthly', '7 unread audiobooks, 0 regrets', 'A', '#ffb84d'),
-  c('kindle', 'Kindle Unlimited', 'learning', 11.99, 'monthly', 'Currently reading: nothing', 'K', '#ffa94d'),
+  c('audible', 'Audible', 'streaming', 14.95, 'monthly', '7 unread audiobooks, 0 regrets', 'A', '#ffb84d'),
+  c('kindle', 'Kindle Unlimited', 'streaming', 11.99, 'monthly', 'Currently reading: nothing', 'K', '#ffa94d'),
 
   // AI & work
   c('ai-chat-pro', 'AI Chat Pro', 'ai-work', 20, 'monthly', 'Flagship assistant subscription', 'AI', '#c8ff2e'),
@@ -98,7 +95,7 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
 
   // Lifestyle & misc
   c('amazon-prime', 'Amazon Prime', 'lifestyle', 139, 'yearly', 'Two-day shipping on things you forgot', 'Pr', '#4fc3ff'),
-  c('nyt-games', 'NYT All Access', 'learning', 17, 'monthly', 'Wordle, Connections & Recipes', 'NY', '#f2f2f2'),
+  c('nyt-games', 'NYT All Access', 'lifestyle', 17, 'monthly', 'Wordle, Connections & Recipes', 'NY', '#f2f2f2'),
   c('costco', 'Costco Membership', 'lifestyle', 65, 'yearly', 'Went for paper towels. Left with a kayak.', 'Co', '#ff4b4b'),
   c('walmart-plus', 'Walmart+', 'lifestyle', 12.95, 'monthly', 'Free delivery, expensive habits', 'W+', '#4d9bff'),
   c('tinder', 'Dating App Premium', 'lifestyle', 24.99, 'monthly', 'Hope, billed monthly', 'DA', '#ff7d9b'),
@@ -115,7 +112,7 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
   c('nintendo-online', 'Nintendo Online', 'gaming', 3.99, 'monthly', 'For one round of Mario Kart', 'NO', '#ff4b4b'),
   c('steam', 'Steam Sale Impulse', 'gaming', 25, 'monthly', 'Backlog: 312 games. Bought 4 more.', 'SM', '#6fc2ff'),
   c('twitch', 'Twitch Subs', 'gaming', 9.98, 'monthly', 'Two streamers who know your name', 'TW', '#b07dff'),
-  c('chess', 'Chess.com Diamond', 'learning', 14.99, 'monthly', 'Rating: still 800', 'CH', '#8dff5d'),
+  c('chess', 'Chess.com Diamond', 'gaming', 14.99, 'monthly', 'Rating: still 800', 'CH', '#8dff5d'),
 
   // Home & money
   c('internet', 'Home Internet', 'home', 70, 'monthly', 'Speed: "up to". Reality: Wi-Fi dead zone.', 'WF', '#4fc3ff'),
@@ -128,12 +125,39 @@ const USD_CATALOG_ITEMS: CatalogItem[] = [
   c('lawn', 'Lawn / Cleaning Service', 'home', 90, 'monthly', 'Outsourced. Still guilty.', 'LC', '#8dff5d'),
 ];
 
+/**
+ * INR-only catalogue. Known Indian plans use local prices; remaining international
+ * services use a fixed indicative conversion (not a live FX quote).
+ * Prices are stored as rupees, never dollar amounts with a different symbol.
+ */
+const INDIA_PRICES: Record<string, number> = {
+  netflix: 499, spotify: 139, youtube: 149, 'apple-tv': 99,
+  crunchyroll: 99, audible: 199, kindle: 169, 'ai-chat-pro': 1999,
+  icloud: 749, 'amazon-prime': 1499, 'daily-coffee': 150,
+  snacks: 50, 'gym-standard': 1500, internet: 799,
+  'phone-plan': 299, 'takeout-habit': 100,
+  'boutique-fitness': 3000, 'ps-plus': 849, steam: 500,
+  'card-fee': 1000,
+};
+const INDIA_NAMES: Record<string, string> = {
+  'hbo-max': 'JioHotstar', 'disney-bundle': 'JioHotstar Premium',
+  'youtube-tv': 'Tata Play', 'dashpass': 'Swiggy One',
+  'uber-one': 'Zomato Gold', 'instacart': 'Zepto Pass',
+};
+
+export const CATALOG_ITEMS: CatalogItem[] = USD_CATALOG_ITEMS.map((item) => ({
+  ...item,
+  name: INDIA_NAMES[item.id] ?? item.name,
+  price: INDIA_PRICES[item.id] ?? Math.round(item.price * 85),
+  note: item.note.replace(/\$\d+(?:\.\d+)?/g, 'a charge'),
+}));
+
 export const PRESET_PROFILES: PresetProfile[] = [
   {
     id: 'typical-2026',
     name: 'Typical 2026',
     description: 'The average modern stack most people forget they pay for.',
-    hourlyRate: 32,
+    hourlyRate: 480,
     itemIds: [
       'netflix',
       'spotify',
@@ -149,7 +173,7 @@ export const PRESET_PROFILES: PresetProfile[] = [
     id: 'ai-builder',
     name: 'AI Power User',
     description: 'Two AI subscriptions, cloud backups, creative tools, and zero ads.',
-    hourlyRate: 58,
+    hourlyRate: 800,
     itemIds: [
       'ai-chat-pro',
       'ai-coding',
@@ -166,7 +190,7 @@ export const PRESET_PROFILES: PresetProfile[] = [
     id: 'streaming-hoarder',
     name: 'All-In Maximalist',
     description: 'Every streaming tier, delivery pass, boutique gym, and treat.',
-    hourlyRate: 38,
+    hourlyRate: 600,
     itemIds: [
       'netflix',
       'spotify',
@@ -188,8 +212,8 @@ export const PRESET_PROFILES: PresetProfile[] = [
   {
     id: 'blank',
     name: 'Blank Slate',
-    description: 'Start from $0.00 and ring up only what hits your statement.',
-    hourlyRate: 32,
+    description: 'Start from ₹0 and ring up only what hits your statement.',
+    hourlyRate: 480,
     itemIds: [],
   },
 ];
@@ -206,51 +230,29 @@ export const EQUIVALENCE_BENCHMARKS: EquivalenceBenchmark[] = [
   {
     id: 'tokyo-flights',
     label: 'Round-trip flights to Tokyo',
-    unitCost: 1150,
+    unitCost: 85000,
     unitLabel: 'flights',
     basis: 'annual',
   },
   {
     id: 'nice-dinners',
     label: 'Long dinners with friends',
-    unitCost: 85,
+    unitCost: 2000,
     unitLabel: 'dinners',
     basis: 'annual',
   },
   {
     id: 'rent-months',
     label: 'Months of apartment rent',
-    unitCost: 2100,
+    unitCost: 25000,
     unitLabel: 'months',
     basis: 'tenYear',
   },
   {
     id: 'used-miata',
-    label: 'Used weekend roadsters ($16k)',
-    unitCost: 16000,
+    label: 'Used hatchback (₹5 lakh)',
+    unitCost: 500000,
     unitLabel: 'cars',
     basis: 'tenYear',
   },
 ];
-
-/** Regional estimates; editable by the user, not live provider quotes. */
-/** INR-first for new visitors; respect saved choice and legacy USD share links. */
-function resolveCurrency(): 'USD' | 'INR' {
-  if (typeof window === 'undefined') return 'INR';
-  const params = new URLSearchParams(window.location.search);
-  if (params.has('currency')) return params.get('currency') === 'USD' ? 'USD' : 'INR';
-  if (['i', 'c', 'n', 'r'].some(key => params.has(key))) return 'USD';
-  try { return window.localStorage.getItem('tab-currency') === 'USD' ? 'USD' : 'INR'; } catch { return 'INR'; }
-}
-export const currency = resolveCurrency();
-export const currencySymbol = currency === 'INR' ? '₹' : '$';
-const indiaPrices: Record<string, number> = { netflix:499, spotify:139, youtube:149, 'apple-tv':99, crunchyroll:99, audible:199, kindle:169, 'ai-chat-pro':1999, icloud:749, 'amazon-prime':1499, 'daily-coffee':150, snacks:50, 'gym-standard':1500, internet:799, 'phone-plan':299, 'takeout-habit':100, 'boutique-fitness':3000, 'ps-plus':849, steam:500, 'card-fee':1000 };
-const indiaNames: Record<string,string> = { 'hbo-max':'JioHotstar', 'disney-bundle':'SonyLIV', 'uber-one':'Swiggy One', dashpass:'Zomato Gold' };
-Object.assign(indiaPrices, {'hbo-max':299,'disney-bundle':399,'uber-one':149,dashpass:99});
-export const CATALOG_ITEMS = USD_CATALOG_ITEMS.map(item => currency === 'USD' ? item : ({ ...item, name: indiaNames[item.id] ?? item.name, price: indiaPrices[item.id] ?? Math.round(item.price * 85), note: indiaNames[item.id] ? 'Regional alternative — estimated price' : item.note.replace(/\$\d+(?:\.\d+)?/g, 'a charge') }));
-if (currency === 'INR') {
-  PRESET_PROFILES.forEach(preset => { preset.hourlyRate = Math.round(preset.hourlyRate * 15); });
-  const costs = [45000, 1200, 20000, 800000];
-  EQUIVALENCE_BENCHMARKS.forEach((benchmark, index) => { benchmark.unitCost = costs[index]; });
-  EQUIVALENCE_BENCHMARKS[3].label = 'Used cars';
-}

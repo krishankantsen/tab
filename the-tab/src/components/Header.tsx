@@ -1,47 +1,66 @@
-import { useEffect, useRef, useState } from 'react';
-import { signOut } from 'next-auth/react';
-import { CreditCard, Download, LogOut, Receipt, UserRound } from 'lucide-react';
+import { Receipt, Share2, Volume2, VolumeX } from 'lucide-react';
 
 interface HeaderProps {
-  onHome: () => void;
-  onAccount: () => void;
-  guest?: boolean;
-  profile?: { name?: string | null; email?: string | null; image?: string | null } | null;
+  onShare: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
 }
 
-/** A single accessible account control replaces the old settings link. */
-export function Header({ onHome, onAccount, guest, profile }: HeaderProps) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+export function Header({ onShare, muted, onToggleMute }: HeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-md border-b border-line">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <a href="#top" className="flex items-center gap-2.5 shrink-0" aria-label="The Tab — home">
+          <span className="grid place-items-center w-8 h-8 rounded-md bg-lime text-ink -rotate-6">
+            <Receipt className="w-[18px] h-[18px]" strokeWidth={2.6} aria-hidden="true" />
+          </span>
+          <span className="font-display text-2xl tracking-wide text-paper leading-none pt-0.5">
+            THE TAB
+          </span>
+        </a>
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-8 text-sm font-semibold text-mute"
+        >
+          <a href="#receipt-section" className="hover:text-lime transition-colors">
+            Receipt
+          </a>
+          <a href="#catalog" className="hover:text-lime transition-colors">
+            Catalog
+          </a>
+          <a href="#reality-check" className="hover:text-lime transition-colors">
+            Reality check
+          </a>
+        </nav>
 
-  return <header className="quiet-header"><div className="quiet-header-inner">
-    <button type="button" onClick={onHome} className="quiet-brand" aria-label="The Tab home"><Receipt size={22} aria-hidden="true"/> <span>The Tab</span></button>
-    {guest ? <button type="button" className="workspace-primary header-signup" onClick={onAccount}>Sign up</button> :
-      <div className="relative" ref={menuRef}>
-        <button type="button" className="header-profile overflow-hidden" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label="Open account menu" title={profile?.name || 'Your account'}>
-          {profile?.image ? <img src={profile.image} alt="" width="42" height="42" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : (profile?.name || profile?.email)?.trim().charAt(0).toUpperCase() || <UserRound size={19}/>}
-        </button>
-        {open && <nav aria-label="Account links" className="profile-menu">
-          <div className="profile-menu-person"><strong>{profile?.name || 'Your account'}</strong><span>{profile?.email}</span></div>
-          <button onClick={() => { setOpen(false); onAccount(); }}><UserRound size={17}/> Account</button>
-          <a href="/billing"><CreditCard size={17}/> Billing</a>
-          <button onClick={() => { setOpen(false); onAccount(); window.setTimeout(() => document.getElementById('export-data')?.focus(), 50); }}><Download size={17}/> Export data</button>
-          <button onClick={() => void signOut({redirectTo:'/'})}><LogOut size={17}/> Log out</button>
-        </nav>}
-      </div>}
-  </div></header>;
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-pressed={muted}
+            aria-label={muted ? 'Turn sound effects on' : 'Mute sound effects'}
+            title={muted ? 'Sound off' : 'Sound on'}
+            className="grid place-items-center w-10 h-10 rounded-md border border-line text-mute hover:text-paper hover:border-mute transition-colors cursor-pointer"
+          >
+            {muted ? (
+              <VolumeX className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onShare}
+            className="inline-flex items-center gap-2 pl-4 pr-4.5 h-10 text-sm font-bold text-ink bg-lime rounded-md hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition cursor-pointer whitespace-nowrap"
+          >
+            <Share2 className="w-4 h-4 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+            <span>
+              Share<span className="hidden sm:inline"> my receipt</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
 }
