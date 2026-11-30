@@ -49,7 +49,7 @@ export default function Page() {
     <header className="landing-nav"><a href="/" className="quiet-brand"><Receipt aria-hidden="true"/> THE TAB</a><button className="workspace-primary" onClick={() => setAuthMode("signup")}>Sign up</button></header>
     <section className="landing-hero">
       <div className="landing-copy"><span className="landing-kicker">YOUR SUBSCRIPTIONS. IN ONE PLACE.</span><h1>Your digital life.<br/><span>Itemized.</span></h1><p>Netflix. AI tools. Gym memberships. The little charges you barely notice. Put them all on one receipt and see what they really cost.</p><div className="landing-actions"><button className="workspace-primary" onClick={start}>Create my free receipt <ArrowRight size={18}/></button><button className="account-button" onClick={() => setAuthMode("login")}>Log in</button></div><small><ShieldCheck size={16}/> No sign-up or bank connection required to create a receipt.</small></div>
-      <div className="landing-demo vibrant-demo" aria-label="Example subscription receipt"><div className="demo-poster-heading"><span>THE TAB · SAMPLE AUDIT</span><p>MY DIGITAL LIFE COSTS</p><div><strong>₹13,032</strong><b>/YEAR</b></div><small>3.4 WORKDAYS OF MY LIFE. EVERY YEAR.</small></div>
+      <div className="landing-demo vibrant-demo" aria-label="Example subscription receipt">
         <div className="demo-printer" aria-hidden="true"><span/></div>
         <div className="thermal-paper landing-paper">
           <header className="demo-receipt-heading"><h2>THE TAB</h2><p>2026 DIGITAL LIFE AUDIT</p></header>
@@ -61,7 +61,7 @@ export default function Page() {
           <div className="demo-verdict"><strong>FREE-TRIAL NINJA</strong></div><p className="demo-caption">Lean, disciplined, and probably remembers to cancel before day 7.</p>
           <svg className="demo-barcode" viewBox="0 0 240 32" aria-hidden="true">{Array.from({length:65},(_,i)=><rect key={i} x={i*3.65} y="0" width={i%4===0?2.8:1.3} height="32" fill="currentColor"/>)}</svg><p className="demo-caption demo-muted">REF-2026-DRIP · KEEP FOR YOUR RECORDS</p>
         </div>
-        <button className="demo-print-cta" onClick={start}>PRINT YOURS <ArrowRight size={16}/></button><span className="demo-note">FREE · NO SIGN-UP REQUIRED</span>
+        
       </div>
     </section>
     <section className="landing-benefits"><div className="landing-kicker">MORE WITH A FREE ACCOUNT</div><h2>Make every subscription count.</h2><div className="landing-features">{[{Icon:Wallet,title:'Spending dashboard',copy:'Track monthly and annual costs in one workspace.'},{Icon:CalendarDays,title:'Renewals & savings',copy:'Plan upcoming payments and explore savings goals.'},{Icon:Cloud,title:'Cloud backup',copy:'Save and restore your tab across devices.'}].map(({Icon,title,copy}) => <article key={title}><Icon size={24} aria-hidden="true"/><h3>{title}</h3><p>{copy}</p></article>)}</div><button className="workspace-primary" onClick={() => setAuthMode("signup")}>Get your free account <ArrowRight size={18}/></button></section>
