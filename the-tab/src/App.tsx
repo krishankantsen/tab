@@ -86,7 +86,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export default function App() {
+export default function App({ guest = false }: { guest?: boolean }) {
   const initial = useMemo(() => loadInitialState(), []);
 
   const [customerName, setCustomerName] = useState(initial.customerName);
@@ -314,7 +314,7 @@ export default function App() {
     if (!next) playPop();
   };
 
-  const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>(() => fromSharedLink ? 'receipt' : 'overview');
+  const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>(() => fromSharedLink ? 'receipt' : guest ? 'subscriptions' : 'overview');
   const tabs = [
     ['overview', 'Overview'], ['subscriptions', 'Subscriptions'], ['receipt', 'Receipt'],
     ['savings', 'Savings'], ['renewals', 'Renewals'], ['account', 'Account'],
@@ -328,10 +328,11 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen text-paper">
-      <Header onHome={() => navigate("overview")} onAccount={() => navigate("account")} />
-      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => id !== 'account').map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
+      <Header onHome={() => { if (guest) window.location.assign("/"); else navigate("overview"); }} onAccount={() => { if (guest) window.location.assign("/api/auth/signin?callbackUrl=" + encodeURIComponent("/?currency=" + currency)); else navigate("account"); }} />
+      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => guest ? id === 'subscriptions' || id === 'receipt' : id !== 'account').map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
+        {guest && <aside className="guest-upgrade"><div><strong>Your free receipt</strong><p>Create, print and download without an account. Sign up to unlock savings, renewals and cloud backup.</p></div><a className="account-button" href={'/api/auth/signin?callbackUrl=' + encodeURIComponent('/?currency=' + currency)}>Get a free account</a></aside>}
         {/* Shared link banner */}
         {fromSharedLink && (
           <div
@@ -481,7 +482,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view !== "receipt"}>
+          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view !== "receipt"}><div className="receipt-print-action"><button className="account-button" onClick={() => window.print()}>Print receipt</button></div>
             <ThermalReceipt
               customerName={customerName}
               hourlyRate={hourlyRate}
@@ -505,7 +506,7 @@ export default function App() {
         <section hidden={view !== 'overview'} className="quiet-overview"><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button mt-4" onClick={() => navigate('receipt')}>View your receipt <span aria-hidden="true">↗</span></button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
         <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
         <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
-        <section hidden={view !== 'account'}><CloudControls /><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
+        <section hidden={guest || view !== 'account'}><CloudControls /><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
       </main>
 
       <footer className="border-t border-line">
