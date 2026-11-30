@@ -221,3 +221,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-button:disabled { opacity: .42; cursor: not-allowed; }
 .account-feedback { grid-column: 1/-1; color: var(--color-paper); font-size: .875rem; }
 @media(max-width: 760px) { .account-settings { grid-template-columns: 1fr; } .account-actions > * { flex: 1 1 auto; } }
+
+/* Quiet workspace: reserve the receipt aesthetic for the receipt itself. */
+body { background: var(--color-ink); }
+.quiet-header { background: var(--color-ink); border-bottom: 1px solid var(--color-line); }
+.quiet-header-inner { max-width: 72rem; margin: auto; padding: .75rem 1rem; display: flex; align-items: center; justify-content: space-between; }
+.quiet-brand,.quiet-settings { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 600; }
+.quiet-brand { font-size: 1.25rem; letter-spacing: -.04em; }
+.quiet-brand svg { color: var(--color-lime); }
+.quiet-settings { color: var(--color-mute); font-size: .875rem; padding: .5rem .75rem; border-radius: .5rem; }
+.quiet-settings:hover { background: var(--color-ink-2); color: var(--color-paper); }
+.workspace-nav-inner { max-width: 72rem; padding: .35rem 1rem; gap: .25rem; }
+.workspace-nav button { border-radius: 0; border-bottom: 2px solid transparent; }
+.workspace-nav button[aria-current="page"] { background: transparent; color: var(--color-paper); border-bottom-color: var(--color-lime); }
+#top > main { max-width: 72rem; }
+.workspace-heading h1 { font-size: clamp(1.9rem,4vw,2.65rem); }
+.workspace-heading { margin-bottom: 2rem; }
+.workspace-metrics { gap: 1rem; }
+.workspace-metrics strong { font-weight: 600; letter-spacing: -.035em; }
+.quiet-overview { display: grid; gap: 1.5rem; }
+.quiet-overview h2 { font-family: var(--font-sans); font-size: 1.2rem; font-weight: 650; }
+.quiet-details { border: 1px solid var(--color-line); border-radius: .85rem; padding: 1rem 1.25rem; background: var(--color-ink-2); }
+.quiet-details summary { cursor: pointer; font-size: .9rem; font-weight: 600; padding: .4rem 0; }
+.quiet-details[open] summary { margin-bottom: 1rem; }
+@media(max-width: 540px) { .workspace-nav button { padding: .5rem .75rem; } .workspace-heading { margin-bottom: 1.25rem; } .workspace-metrics { gap: .6rem; } }
