@@ -26,6 +26,7 @@ import {
   encodeShareParams,
   formatCurrency,
   itemsFromPresetIds,
+  toMonthlyCost,
 } from './utils/tabCalculator';
 
 function loadInitialState(): {
@@ -48,6 +49,12 @@ function loadInitialState(): {
     }
   }
 
+  try {
+    const saved = JSON.parse(localStorage.getItem('tab-personal-v1-' + currency) ?? 'null');
+    if (saved && typeof saved.customerName === 'string' && Number.isFinite(saved.hourlyRate) && saved.hourlyRate > 0 && Array.isArray(saved.items)) {
+      return { customerName: saved.customerName, hourlyRate: saved.hourlyRate, items: saved.items, activePresetId: null, fromSharedLink: false };
+    }
+  } catch { /* Storage may be unavailable. */ }
   const defaultPreset = PRESET_PROFILES[0];
   return {
     customerName: '',
@@ -97,6 +104,10 @@ export default function App() {
 
   const metrics = useMemo(() => calculateTabMetrics(items, hourlyRate), [items, hourlyRate]);
 
+  useEffect(() => {
+    if (fromSharedLink) return;
+    try { localStorage.setItem('tab-personal-v1-' + currency, JSON.stringify({ customerName, hourlyRate, items })); } catch { /* Storage unavailable. */ }
+  }, [customerName, hourlyRate, items, fromSharedLink]);
   const lastPrintAt = useRef(0);
   const previousStamp = useRef(metrics.verdict.stamp);
 
@@ -313,7 +324,7 @@ export default function App() {
     <div id="top" className="min-h-screen text-paper">
       <Header onShare={handleShare} muted={muted} onToggleMute={handleToggleMute} />
       <Marquee />
-      {currency === "INR" && <p className="text-center text-xs text-mute px-4 py-2">Indian prices are editable estimates; switching currency starts a fresh tab.</p>}
+      {currency === "INR" && <p className="text-center text-xs text-mute px-4 py-2">Indian prices are editable estimates; each currency has its own saved tab.</p>}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-32 lg:pb-20">
         {/* Shared link banner */}
@@ -509,6 +520,7 @@ export default function App() {
         </div>
 
         <RealityCheck metrics={metrics} hourlyRate={hourlyRate} />
+        <SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} />
       </main>
 
       <footer className="border-t border-line">
@@ -539,5 +551,75 @@ export default function App() {
         </a>
       </div>
     </div>
+  );
+}
+
+/** Client-only planning tools, using the active tab currency. */
+function SavingsLab({ items, monthly, saved, hourlyRate }: { items: TabItem[]; monthly: number; saved: number; hourlyRate: number }) {
+  const [years, setYears] = useState(10);
+  const [rate, setRate] = useState(8);
+  const [allocation, setAllocation] = useState(100);
+  const [salary, setSalary] = useState(0);
+  const [goal, setGoal] = useState(currency === 'INR' ? 50000 : 600);
+  const [goalName, setGoalName] = useState('My next big purchase');
+  const [uses, setUses] = useState<Record<string, number>>({});
+  const contribution = (saved || monthly) * allocation / 100;
+  const months = years * 12;
+  const r = rate / 1200;
+  const future = r === 0 ? contribution * months : contribution * Math.expm1(months * Math.log1p(r)) / r;
+  const active = items.filter(item => !item.cut);
+  const income = salary || hourlyRate * 2080 / 12;
+  const field = 'w-full rounded-md border border-line bg-ink px-3 py-2 text-paper focus:outline-none focus:border-lime';
+  const panel = 'min-w-0 rounded-lg border-2 border-line bg-ink-2 p-5 space-y-4';
+  return (
+    <section id="savings-lab" aria-labelledby="savings-lab-title" className="mt-16 border-t border-line pt-12 scroll-mt-24">
+      <p className="text-xs font-bold uppercase tracking-widest text-lime">Make the money work for you</p>
+      <h2 id="savings-lab-title" className="font-display text-5xl sm:text-7xl mt-2">THE SAVINGS LAB.</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+        <article className={panel}>
+          <h3 className="font-display text-3xl">INVEST INSTEAD</h3>
+          <p className="text-sm text-mute">{saved > 0 ? 'Based on your slashed subscriptions.' : 'Hypothetical savings from active subscriptions.'}</p>
+          <label className="block text-sm">Monthly amount: {formatCurrency(contribution)} ({allocation}%)
+            <input className="w-full accent-lime" type="range" min="0" max="100" value={allocation} onChange={e => setAllocation(Number(e.target.value))} />
+          </label>
+          <label className="block text-sm">Years: {years}
+            <input className="w-full accent-lime" type="range" min="1" max="30" value={years} onChange={e => setYears(Number(e.target.value))} />
+          </label>
+          <label className="block text-sm">Assumed annual return: {rate}%
+            <input className="w-full accent-lime" type="range" min="0" max="15" value={rate} onChange={e => setRate(Number(e.target.value))} />
+          </label>
+          <p className="font-display text-4xl text-lime break-words">{formatCurrency(future, 0)}</p>
+          <p className="text-sm">Contributions: {formatCurrency(contribution * months, 0)} · Growth: {formatCurrency(future - contribution * months, 0)}</p>
+          <p className="text-xs text-mute">Illustrative monthly compounding, excluding taxes and fees. Returns are not guaranteed.</p>
+        </article>
+        <article className={panel}>
+          <h3 className="font-display text-3xl">SALARY REALITY CHECK</h3>
+          <label className="block text-sm">Monthly take-home pay ({currencySymbol})
+            <input className={field} type="number" min="0" placeholder={String(Math.round(hourlyRate * 2080 / 12))} value={salary || ''} onChange={e => setSalary(Math.max(0, Number(e.target.value) || 0))} />
+          </label>
+          <p className="font-display text-4xl text-lime">{income > 0 ? (monthly / income * 100).toFixed(1) : '0'}%</p>
+          <p className="text-sm text-mute">Of monthly income spent on active subscriptions. If no salary is entered, estimated from hourly wage and 2,080 working hours per year.</p>
+        </article>
+        <article className={panel}>
+          <h3 className="font-display text-3xl">SAVE FOR SOMETHING</h3>
+          <label className="block text-sm">Goal name<input className={field} maxLength={60} value={goalName} onChange={e => setGoalName(e.target.value)} /></label>
+          <label className="block text-sm">Target ({currencySymbol})<input className={field} type="number" min="1" value={goal} onChange={e => setGoal(Math.max(1, Number(e.target.value) || 1))} /></label>
+          <p className="font-display text-4xl text-lime">{contribution > 0 ? Math.ceil(goal / contribution) + ' MONTHS' : 'NO SAVINGS YET'}</p>
+          <p className="text-sm text-mute">Time to fund {goalName || 'your goal'} at {formatCurrency(contribution)}/month, without investment returns.</p>
+        </article>
+        <article className={panel}>
+          <h3 className="font-display text-3xl">COST PER USE</h3>
+          <p className="text-sm text-mute">How often do you actually use each subscription per month?</p>
+          {active.length === 0 && <p className="text-sm text-mute">Add a subscription to begin.</p>}
+          <div className="space-y-3 max-h-80 overflow-y-auto">
+            {active.map(item => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_72px] gap-2 items-center">
+              <label htmlFor={'uses-' + item.id} className="text-sm truncate">{item.name}</label>
+              <input id={'uses-' + item.id} className={field} type="number" min="0" max="1000" value={uses[item.id] ?? ''} placeholder="Uses" onChange={e => setUses(prev => ({ ...prev, [item.id]: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) }))} />
+              <p className="col-span-2 text-xs text-mute">{uses[item.id] > 0 ? formatCurrency(toMonthlyCost(item.price, item.frequency) / uses[item.id]) + ' per use' : uses[item.id] === 0 ? 'Unused — consider cancelling' : 'Enter monthly usage'}</p>
+            </div>)}
+          </div>
+        </article>
+      </div>
+    </section>
   );
 }
