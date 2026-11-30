@@ -538,7 +538,7 @@ export default function App() {
         <div hidden={view !== 'overview'}><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></div>
         <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
         <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
-        <section hidden={view !== 'account'} className="workspace-panel"><h2 className="text-2xl">Account & storage</h2><p className="text-mute my-4">Sign in to back up or restore your subscription data.</p><CloudControls /></section>
+        <section hidden={view !== 'account'}><CloudControls /></section>
       </main>
 
       <footer className="border-t border-line">
@@ -763,10 +763,28 @@ function SubscriptionAudit({ items }: { items: TabItem[] }) {
 
 /** Explicit cloud backup and restore; no silent upload of financial data. */
 function CloudControls() {
+  type Profile = { name?: string | null; email?: string | null };
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [sessionState, setSessionState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/auth/session', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Session unavailable');
+        const session = await response.json();
+        setProfile(session?.user ?? null);
+        setSessionState('ready');
+      })
+      .catch(() => { if (!controller.signal.aborted) setSessionState('error'); });
+    try { setLastBackup(localStorage.getItem('tab-last-backup-' + currency)); } catch { /* Storage may be unavailable. */ }
+    return () => controller.abort();
+  }, []);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const keys = ['tab-personal-v1-', 'tab-renewals-v1-', 'tab-history-v1-'];
   async function sync(restore: boolean) {
+    if (!profile || busy) return;
     setBusy(true); setMessage('');
     try {
       if (restore) {
@@ -781,16 +799,56 @@ function CloudControls() {
         const data = Object.fromEntries(keys.map(key => [key, JSON.parse(localStorage.getItem(key + currency) ?? 'null')]));
         const response = await fetch('/api/account', {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({currency,data})});
         if (!response.ok) throw new Error('Sign in and configure cloud storage first.');
+        const timestamp = new Date().toISOString();
+        setLastBackup(timestamp);
+        try { localStorage.setItem('tab-last-backup-' + currency, timestamp); } catch { /* Backup succeeded even if local metadata cannot be saved. */ }
         setMessage('Cloud backup saved.');
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Cloud sync failed.'); }
     finally { setBusy(false); }
   }
-  return <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-xs border-b border-line">
-    <a className="text-lime" href="/api/auth/signin">Sign in</a>
-    <a href="/api/auth/signout">Sign out</a>
-    <button disabled={busy} onClick={() => sync(false)}>Back up to cloud</button>
-    <button disabled={busy} onClick={() => sync(true)}>Restore cloud backup</button>
-    <span role="status">{message}</span>
+  function exportData() {
+    try {
+      const data = Object.fromEntries(keys.map(key => [key, JSON.parse(localStorage.getItem(key + currency) ?? 'null')]));
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ currency, exportedAt: new Date().toISOString(), data }, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'the-tab-' + currency.toLowerCase() + '.json';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage('Your data export is ready.');
+    } catch { setMessage('Unable to export local data.'); }
+  }
+  return <div className="account-settings">
+    <div className="account-card">
+      <div className="account-kicker">IDENTITY</div>
+      <div className="account-profile">
+        <div className="account-avatar" aria-hidden="true">{profile?.name?.trim().charAt(0).toUpperCase() || profile?.email?.charAt(0).toUpperCase() || 'G'}</div>
+        <div className="min-w-0"><h2>{profile?.name || (profile ? 'Your account' : 'Guest workspace')}</h2><p className="break-all">{profile?.email || (sessionState === 'loading' ? 'Checking session…' : sessionState === 'error' ? 'Unable to check sign-in status.' : 'Your subscriptions are saved on this device.')}</p></div>
+        <span className="account-status">{sessionState === 'loading' ? 'Checking' : sessionState === 'error' ? 'Unavailable' : profile ? 'Signed in' : 'Guest'}</span>
+      </div>
+      <div className="account-actions">
+        {sessionState === 'ready' && (profile ? <a className="account-button" href="/api/auth/signout">Sign out</a> : <a className="account-button primary" href="/api/auth/signin">Continue with Google</a>)}
+        {sessionState === 'error' && <button className="account-button" onClick={() => window.location.reload()}>Retry connection</button>}
+      </div>
+      <p>Google manages your account name, email and sign-in security.</p>
+    </div>
+    <div className="account-card">
+      <div className="account-kicker">STORAGE</div><h2>Cloud backup</h2>
+      <p>Save or restore your subscriptions, renewal dates and spending history for {currency}.</p>
+      <div className="account-detail"><span>Storage mode</span><strong>{profile ? 'Local + manual cloud backup' : 'Local only'}</strong></div>
+      <div className="account-detail"><span>Last backup from this device</span><strong>{lastBackup ? new Date(lastBackup).toLocaleString() : 'Not recorded'}</strong></div>
+      <div className="account-actions"><button className="account-button primary" disabled={!profile || busy} onClick={() => sync(false)}>{busy ? 'Working…' : 'Back up now'}</button><button className="account-button" disabled={!profile || busy} onClick={() => sync(true)}>Restore backup</button></div>
+      {!profile && <p>Sign in to enable cloud backup and restore.</p>}
+    </div>
+    <div className="account-card">
+      <div className="account-kicker">PREFERENCES</div><h2>Currency</h2><p>Each currency has its own subscription list and backup.</p>
+      <div className="account-actions">{(['USD','INR'] as const).map(value => <button key={value} className={'account-button' + (currency === value ? ' primary' : '')} aria-pressed={currency === value} onClick={() => { if (value !== currency) { try { localStorage.setItem('tab-currency', value); } catch {} window.location.assign(window.location.pathname + '?currency=' + value); } }}>{value === 'USD' ? 'USD · US Dollar' : 'INR · Indian Rupee'}</button>)}</div>
+    </div>
+    <div className="account-card">
+      <div className="account-kicker">PRIVACY</div><h2>Your data</h2><p>Export your local subscription information as JSON. No bank connection is required.</p>
+      <div className="account-actions"><button className="account-button" onClick={exportData}>Download my data</button></div>
+    </div>
+    <p className="account-feedback" role="status" aria-live="polite">{message}</p>
   </div>;
 }
