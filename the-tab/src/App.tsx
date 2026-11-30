@@ -317,14 +317,24 @@ export default function App() {
     if (!next) playPop();
   };
 
+  const [view, setView] = useState<'overview' | 'subscriptions' | 'receipt' | 'savings' | 'renewals' | 'account'>('overview');
+  const tabs = [
+    ['overview', 'Overview'], ['subscriptions', 'Subscriptions'], ['receipt', 'Receipt'],
+    ['savings', 'Savings'], ['renewals', 'Renewals'], ['account', 'Account'],
+  ] as const;
+  function navigate(next: typeof view) {
+    setView(next);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   const inputClass =
     'w-full px-3.5 h-11 text-[15px] bg-ink-2 border-2 border-line rounded-md text-paper placeholder:text-mute/60 focus:outline-none focus:border-lime transition-colors';
 
   return (
     <div id="top" className="min-h-screen text-paper">
       <Header onShare={handleShare} muted={muted} onToggleMute={handleToggleMute} />
-      <Marquee />
-      <CloudControls />
+      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
+      <div className="hidden sm:block"><Marquee /></div>
+      
       {currency === "INR" && <p className="text-center text-xs text-mute px-4 py-2">Indian prices are editable estimates; each currency has its own saved tab.</p>}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-32 lg:pb-20">
@@ -347,7 +357,7 @@ export default function App() {
             </div>
             <div className="flex items-center gap-2">
               <a
-                href="#receipt-section"
+                href="#receipt-section" onClick={event => { event.preventDefault(); navigate("receipt"); }}
                 className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-bold text-stamp bg-ink border border-stamp rounded-md hover:bg-stamp hover:text-ink transition-colors"
               >
                 <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
@@ -365,22 +375,27 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_430px] gap-x-12 gap-y-14 items-start">
-          <div className="min-w-0">
+        <div className="workspace-heading">
+          <div><p className="workspace-eyebrow">YOUR MONEY / YOUR RULES</p><h1>{tabs.find(([id]) => id === view)?.[1]}</h1><p>Understand your recurring costs and decide what stays.</p></div>
+          <button className="workspace-primary" onClick={() => navigate(view === 'subscriptions' ? 'receipt' : 'subscriptions')}>{view === 'subscriptions' ? 'View receipt' : 'Manage subscriptions'}</button>
+        </div>
+        <div className="workspace-metrics">{[['Monthly spending',metrics.activeMonthly],['Annual spending',metrics.activeAnnual],['Monthly savings',metrics.savedMonthly]].map(([label,value]) => <div key={label}><p>{label}</p><strong>{formatCurrency(Number(value))}</strong></div>)}</div>
+        <div className={view === 'overview' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 items-start' : 'block'} hidden={!['overview','subscriptions','receipt'].includes(view)}>
+          <div className="min-w-0" hidden={view === "receipt"}>
             {/* Hero */}
-            <section aria-labelledby="hero-heading">
+            <section aria-labelledby="hero-heading" hidden={view !== "overview"}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-block -rotate-2 px-2.5 py-1 bg-paper text-ink text-[11px] font-bold tracking-[0.12em] uppercase">
-                  No sign-up · No bank link
+                  Start without an account
                 </span>
                 <span className="text-[11px] font-bold tracking-[0.16em] text-mute uppercase">
-                  2026 edition
+                  Personal workspace
                 </span>
               </div>
 
               <h1
                 id="hero-heading"
-                className="mt-4 text-[56px] leading-[0.98] sm:text-8xl xl:text-[112px] text-paper text-balance"
+                className="mt-4 text-4xl sm:text-5xl leading-tight text-paper text-balance"
               >
                 SEE WHAT YOUR DIGITAL LIFE{' '}
                 <span className="inline-block bg-lime text-ink px-2.5 -rotate-1 sm:px-3">
@@ -487,7 +502,7 @@ export default function App() {
               <StatsStrip metrics={metrics} />
             </section>
 
-            <div className="mt-16 pt-12 border-t border-line">
+            <div className="workspace-panel" hidden={view !== "subscriptions"}>
               <CatalogPanel
                 selectedItems={items}
                 onToggleCatalogItem={handleToggleCatalogItem}
@@ -499,7 +514,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="min-w-0 lg:row-start-1 lg:col-start-2">
+          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view === "subscriptions"}>
             <ThermalReceipt
               customerName={customerName}
               hourlyRate={hourlyRate}
@@ -520,10 +535,10 @@ export default function App() {
           </div>
         </div>
 
-        <RealityCheck metrics={metrics} hourlyRate={hourlyRate} />
-        <SubscriptionAudit items={items} />
-        <RenewalPlanner items={items} monthly={metrics.activeMonthly} />
-        <SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} />
+        <div hidden={view !== 'overview'}><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></div>
+        <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
+        <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
+        <section hidden={view !== 'account'} className="workspace-panel"><h2 className="text-2xl">Account & storage</h2><p className="text-mute my-4">Sign in to back up or restore your subscription data.</p><CloudControls /></section>
       </main>
 
       <footer className="border-t border-line">
