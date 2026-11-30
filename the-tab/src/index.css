@@ -399,3 +399,8 @@ body { background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--c
 @keyframes demo-print-in { from { opacity:0; transform:translateY(-8px) rotate(-.65deg); } to { opacity:1; transform:translateY(0) rotate(-.65deg); } }
 @media(prefers-reduced-motion:reduce) { .vibrant-demo .landing-paper { animation:none; } }
 @media(max-width:760px) { .landing-hero { grid-template-columns:1fr; } .vibrant-demo { max-width:350px; } }
+
+/* Let the receipt float directly on the landing background. */
+.landing-demo.vibrant-demo { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.landing-demo.vibrant-demo .demo-printer { display: none; }
+.landing-demo.vibrant-demo .landing-paper { margin-inline: auto; }
