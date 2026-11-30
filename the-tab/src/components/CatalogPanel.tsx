@@ -134,13 +134,12 @@ export function CatalogPanel({
   return (
     <section id="catalog" aria-labelledby="catalog-heading" className="min-w-0">
       <div>
-        <p className="text-[11px] font-bold tracking-[0.16em] text-lime uppercase">Step 1</p>
-        <h2 id="catalog-heading" className="text-5xl sm:text-7xl text-paper mt-1 leading-[0.92]">
-          RING UP YOUR HABITS
+        
+        <h2 id="catalog-heading" className="font-sans text-xl font-semibold text-paper">
+          Browse services
         </h2>
         <p className="text-base text-mute mt-3 max-w-lg leading-relaxed">
-          Tap everything that hits your card. Your receipt prints live. Edit any price if your
-          tier costs more.
+          Select a service to add it to your tab. You can adjust its price.
         </p>
 
         <div className="mt-6 flex flex-wrap items-stretch gap-3">
@@ -170,7 +169,7 @@ export function CatalogPanel({
             ) : (
               <>
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Add something I pay for</span>
+                <span>Add custom subscription</span>
               </>
             )}
           </button>
@@ -279,14 +278,14 @@ export function CatalogPanel({
               type="submit"
               className="px-4 h-10 text-sm font-bold text-ink bg-lime rounded-md hover:brightness-95 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Add to Receipt
+              Add subscription
             </button>
           </div>
         </form>
       )}
 
       {/* Sticky filter bar */}
-      <div className="sticky top-16 z-20 -mx-4 sm:-mx-0 px-4 sm:px-0 mt-8 pt-3 pb-3 bg-ink/90 backdrop-blur-md border-b border-line">
+      <div className="mt-6 py-3 border-b border-line">
         <div className="flex flex-col gap-3">
           <div
             role="group"
@@ -338,8 +337,8 @@ export function CatalogPanel({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[160px]">
               <Search
                 className="w-4 h-4 text-mute absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -367,7 +366,7 @@ export function CatalogPanel({
             </button>
             <button
               type="button"
-              onClick={onClearAll}
+              onClick={() => { if (window.confirm("Remove all subscriptions from your tab?")) onClearAll(); }}
               disabled={selectedItems.length === 0}
               className="inline-flex items-center gap-1.5 h-10 px-3.5 text-xs font-bold text-stamp border-2 border-stamp/50 rounded-full hover:bg-stamp hover:text-ink transition-colors whitespace-nowrap cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
               title="Remove everything from your receipt"
@@ -388,7 +387,7 @@ export function CatalogPanel({
           </p>
         </div>
       ) : (
-        <div className="mt-8 space-y-14">
+        <div className="mt-6 space-y-8">
           {visibleCategories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat];
             const catItems = filteredCatalog.filter((item) => item.category === cat);
@@ -404,12 +403,12 @@ export function CatalogPanel({
               <div key={cat} id={`cat-${cat}`}>
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-5">
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="grid place-items-center w-14 h-14 rounded-xl bg-paper text-ink -rotate-3 shrink-0">
-                      <Icon className="w-7 h-7" strokeWidth={2.2} aria-hidden="true" />
+                    <span className="grid place-items-center w-9 h-9 rounded-lg bg-ink-3 text-mute shrink-0">
+                      <Icon className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-4xl sm:text-5xl text-paper leading-none">
-                        {CATEGORY_LABELS[cat].toUpperCase()}
+                      <h3 className="font-sans text-xl font-semibold text-paper leading-tight">
+                        {CATEGORY_LABELS[cat]}
                       </h3>
                       <p className="text-sm text-mute mt-1.5">{CATEGORY_TAGLINES[cat]}</p>
                     </div>
