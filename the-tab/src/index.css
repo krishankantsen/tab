@@ -354,3 +354,21 @@ body { background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--c
 #top main section:not(#receipt-section) h2:not(.font-display) { overflow-wrap:anywhere; }
 #top main #catalog h3 { letter-spacing:-.02em; }
 @media(max-width:760px) { .landing-hero { grid-template-columns:1fr; } .landing-paper { font-size:.72rem; } .workspace-nav button { padding:.6rem .8rem; gap:.4rem; font-size:.8rem; } .workspace-nav button svg { width:16px; height:16px; } }
+
+/* Compact above-the-fold landing composition. */
+.landing-hero { grid-template-columns:minmax(0,1fr) minmax(0,340px); gap:clamp(2rem,6vw,5rem); padding:clamp(2rem,4vw,3.5rem) 0; align-items:start; }
+.landing-copy { align-self:start; padding-top:clamp(.5rem,3vw,2.5rem); }
+.landing-copy h1 { font-size:clamp(2.8rem,5vw,4.5rem); line-height:1.06; margin:.8rem 0 1rem; }
+.landing-copy p { font-size:1rem; line-height:1.65; }
+.landing-actions { margin:1.25rem 0 .8rem; }
+.landing-demo { width:100%; max-width:340px; justify-self:center; padding:12px 16px; }
+.landing-paper { font-size:.64rem; padding:1rem .85rem; }
+.demo-receipt-heading { margin-bottom:.55rem; }
+.demo-receipt-heading h2 { font-size:1.3rem; }
+.demo-rule { margin:.45rem 0; }
+.landing-paper .landing-line { padding:.12rem 0; line-height:1.35; }
+.demo-verdict { margin:.7rem 0 .4rem; }
+.demo-verdict strong { padding:.3rem .45rem; }
+.demo-barcode { height:23px; margin:.6rem auto .25rem; }
+.demo-note { margin-top:.6rem; }
+@media(max-width:760px) { .landing-hero { grid-template-columns:1fr; gap:1.75rem; padding:2rem 0; } .landing-copy { padding-top:0; } .landing-demo { max-width:320px; } }
