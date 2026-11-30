@@ -660,7 +660,11 @@ function RenewalPlanner({ items, monthly }: { items: TabItem[]; monthly: number 
     try { localStorage.setItem(historyKey, JSON.stringify(history)); } catch { setNotice('History storage unavailable.'); }
   }, [historyKey, history]);
   function update(id: string, patch: Partial<Renewal>) {
-    setRenewals(previous => ({ ...previous, [id]: { date: '', trial: false, ...previous[id], ...patch } }));
+    setRenewals(previous => {
+      // Initialize missing renewals while preserving existing values.
+      const current: Renewal = previous[id] ?? { date: '', trial: false };
+      return { ...previous, [id]: { ...current, ...patch } };
+    });
   }
   function saveSnapshot() {
     setHistory(previous => ({ ...previous, [monthKey]: monthly }));
