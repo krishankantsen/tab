@@ -42,7 +42,7 @@ const c = (
   color: string
 ): CatalogItem => ({ id, name, category, price, frequency, note, mark, color });
 
-export const CATALOG_ITEMS: CatalogItem[] = [
+const USD_CATALOG_ITEMS: CatalogItem[] = [
   // Streaming & media
   c('netflix', 'Netflix Ad-Free', 'streaming', 17.99, 'monthly', 'Standard HD without ads', 'N', '#ff4b4b'),
   c('spotify', 'Spotify Premium', 'streaming', 11.99, 'monthly', 'Individual music & podcasts', 'S', '#5dff8f'),
@@ -229,3 +229,25 @@ export const EQUIVALENCE_BENCHMARKS: EquivalenceBenchmark[] = [
     basis: 'tenYear',
   },
 ];
+
+/** Regional estimates; editable by the user, not live provider quotes. */
+/** Resolve explicit share currency before the saved preference; legacy shares use USD. */
+function resolveCurrency(): 'USD' | 'INR' {
+  if (typeof window === 'undefined') return 'USD';
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('currency')) return params.get('currency') === 'INR' ? 'INR' : 'USD';
+  if (['i', 'c', 'n', 'r'].some(key => params.has(key))) return 'USD';
+  try { return window.localStorage.getItem('tab-currency') === 'INR' ? 'INR' : 'USD'; } catch { return 'USD'; }
+}
+export const currency = resolveCurrency();
+export const currencySymbol = currency === 'INR' ? '₹' : '$';
+const indiaPrices: Record<string, number> = { netflix:499, spotify:139, youtube:149, 'apple-tv':99, crunchyroll:99, audible:199, kindle:169, 'ai-chat-pro':1999, icloud:749, 'amazon-prime':1499, 'daily-coffee':150, snacks:50, 'gym-standard':1500, internet:799, 'phone-plan':299, 'takeout-habit':100, 'boutique-fitness':3000, 'ps-plus':849, steam:500, 'card-fee':1000 };
+const indiaNames: Record<string,string> = { 'hbo-max':'JioHotstar', 'disney-bundle':'SonyLIV', 'uber-one':'Swiggy One', dashpass:'Zomato Gold' };
+Object.assign(indiaPrices, {'hbo-max':299,'disney-bundle':399,'uber-one':149,dashpass:99});
+export const CATALOG_ITEMS = USD_CATALOG_ITEMS.map(item => currency === 'USD' ? item : ({ ...item, name: indiaNames[item.id] ?? item.name, price: indiaPrices[item.id] ?? Math.round(item.price * 85), note: indiaNames[item.id] ? 'Regional alternative — estimated price' : item.note.replace(/\$\d+(?:\.\d+)?/g, 'a charge') }));
+if (currency === 'INR') {
+  PRESET_PROFILES.forEach(preset => { preset.hourlyRate = Math.round(preset.hourlyRate * 15); });
+  const costs = [45000, 1200, 20000, 800000];
+  EQUIVALENCE_BENCHMARKS.forEach((benchmark, index) => { benchmark.unitCost = costs[index]; });
+  EQUIVALENCE_BENCHMARKS[3].label = 'Used cars';
+}

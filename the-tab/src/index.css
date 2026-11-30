@@ -68,7 +68,8 @@
   to { transform: translateX(-50%); }
 }
 .animate-marquee {
-  animation: marquee 48s linear infinite;
+  /* Slow the subscription ribbon so prices remain readable. */
+  animation: marquee 144s linear infinite;
 }
 
 @keyframes print-in {

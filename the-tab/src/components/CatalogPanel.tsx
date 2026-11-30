@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import {
   CATALOG_ITEMS,
+  currency,
+  currencySymbol,
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   CATEGORY_TAGLINES,
@@ -106,11 +108,11 @@ export function CatalogPanel({
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setFormError('Enter a valid amount greater than $0.');
+      setFormError('Enter a valid amount greater than zero.');
       return;
     }
-    if (parsedPrice > 10000) {
-      setFormError('Amount must be $10,000 or less.');
+    if (parsedPrice > (currency === 'INR' ? 1000000 : 10000)) {
+      setFormError(`Amount must be ${formatCurrency(currency === 'INR' ? 1000000 : 10000, 0)} or less.`);
       return;
     }
 
@@ -209,7 +211,7 @@ export function CatalogPanel({
                 htmlFor="custom-item-price"
                 className="block text-xs font-semibold text-mute mb-1.5"
               >
-                Price ($)
+                Price ({currencySymbol})
               </label>
               <input
                 id="custom-item-price"
@@ -537,18 +539,18 @@ export function CatalogPanel({
                               Your price ({formatFrequencyShort(item.frequency).replace('/', 'per ')})
                             </label>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs text-mute">$</span>
+                              <span className="font-mono text-xs text-mute">{currencySymbol}</span>
                               <input
                                 id={`price-${item.id}`}
                                 type="number"
                                 inputMode="decimal"
                                 step="0.50"
                                 min="0.01"
-                                max="10000"
+                                max={currency === 'INR' ? 1000000 : 10000}
                                 value={activeEntry.price}
                                 onChange={(e) => {
                                   const next = Number(e.target.value);
-                                  if (Number.isFinite(next) && next > 0 && next <= 10000) {
+                                  if (Number.isFinite(next) && next > 0 && next <= (currency === 'INR' ? 1000000 : 10000)) {
                                     onUpdateItemPrice(item.id, next);
                                   }
                                 }}

@@ -1,3 +1,4 @@
+import { currency } from '../data/catalog';
 import { Receipt, Share2, Volume2, VolumeX } from 'lucide-react';
 
 interface HeaderProps {
@@ -9,7 +10,7 @@ interface HeaderProps {
 export function Header({ onShare, muted, onToggleMute }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-md border-b border-line">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
         <a href="#top" className="flex items-center gap-2.5 shrink-0" aria-label="The Tab — home">
           <span className="grid place-items-center w-8 h-8 rounded-md bg-lime text-ink -rotate-6">
             <Receipt className="w-[18px] h-[18px]" strokeWidth={2.6} aria-hidden="true" />
@@ -34,7 +35,18 @@ export function Header({ onShare, muted, onToggleMute }: HeaderProps) {
           </a>
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <select aria-label="Currency" value={currency} className="h-10 rounded-md border border-line bg-ink text-paper px-1 sm:px-2 text-xs font-bold" onChange={(event) => {
+            const next = event.target.value;
+            localStorage.setItem("tab-currency", next);
+            const url = new URL(window.location.href);
+            url.search = "";
+            url.searchParams.set("currency", next);
+            window.location.assign(url.toString());
+          }}>
+            <option value="USD">$ USD</option>
+            <option value="INR">₹ INR</option>
+          </select>
           <button
             type="button"
             onClick={onToggleMute}
