@@ -11,6 +11,10 @@ import {
   toMonthlyCost,
 } from './tabCalculator';
 import type { TabItem } from '../types/tab';
+import { currency } from '../data/catalog';
+
+// Verdict thresholds are region-specific; keep the same purchasing-power scenario.
+const priceScale = currency === 'INR' ? 100 : 1;
 
 test('toMonthlyCost normalizes all billing frequencies accurately', () => {
   assert.equal(toMonthlyCost(10, 'monthly'), 10);
@@ -34,7 +38,7 @@ test('calculateTabMetrics separates active burn from cut savings and computes wo
       id: 'netflix',
       name: 'Netflix Ad-Free',
       category: 'streaming',
-      price: 20,
+      price: 20 * priceScale,
       frequency: 'monthly',
       cut: false,
     },
@@ -42,20 +46,20 @@ test('calculateTabMetrics separates active burn from cut savings and computes wo
       id: 'gym-standard',
       name: 'Local Gym',
       category: 'fitness',
-      price: 60,
+      price: 60 * priceScale,
       frequency: 'monthly',
       cut: true,
     },
   ];
 
-  const metrics = calculateTabMetrics(items, 20);
+  const metrics = calculateTabMetrics(items, 20 * priceScale);
   assert.equal(metrics.activeCount, 1);
   assert.equal(metrics.cutCount, 1);
-  assert.equal(metrics.activeMonthly, 20);
-  assert.equal(metrics.activeAnnual, 240);
-  assert.equal(metrics.savedMonthly, 60);
-  assert.equal(metrics.savedAnnual, 720);
-  assert.equal(metrics.grossMonthly, 80);
+  assert.equal(metrics.activeMonthly, 20 * priceScale);
+  assert.equal(metrics.activeAnnual, 240 * priceScale);
+  assert.equal(metrics.savedMonthly, 60 * priceScale);
+  assert.equal(metrics.savedAnnual, 720 * priceScale);
+  assert.equal(metrics.grossMonthly, 80 * priceScale);
   assert.equal(metrics.workHoursPerYear, 12);
   assert.equal(metrics.workDaysPerYear, 1.5);
   assert.equal(metrics.savedWorkHoursPerYear, 36);
@@ -71,24 +75,24 @@ test('classifyVerdict handles empty, whale, ruthless auditor, and category arche
       id: 'ai-chat-pro',
       name: 'AI Chat Pro',
       category: 'ai-work',
-      price: 60,
+      price: 60 * priceScale,
       frequency: 'monthly',
       cut: false,
     },
   ];
-  assert.equal(classifyVerdict(aiItems, 60, 0).stamp, 'RENTING INTELLIGENCE');
+  assert.equal(classifyVerdict(aiItems, 60 * priceScale, 0).stamp, 'RENTING INTELLIGENCE');
 
   const whaleItems: TabItem[] = [
     {
       id: 'custom',
       name: 'Everything',
       category: 'lifestyle',
-      price: 450,
+      price: 450 * priceScale,
       frequency: 'monthly',
       cut: false,
     },
   ];
-  assert.equal(classifyVerdict(whaleItems, 450, 0).stamp, 'SILICON VALLEY PAYROLL');
+  assert.equal(classifyVerdict(whaleItems, 450 * priceScale, 0).stamp, 'SILICON VALLEY PAYROLL');
 });
 
 test('encodeShareParams and decodeShareParams round-trip standard, edited, cut, and custom items', () => {
