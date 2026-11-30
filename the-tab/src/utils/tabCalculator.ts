@@ -166,7 +166,7 @@ export function classifyVerdict(
 }
 
 export function calculateTabMetrics(items: TabItem[], hourlyRate: number): TabMetrics {
-  const safeHourlyRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : 25;
+  const safeHourlyRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : currency === 'INR' ? 375 : 25;
 
   const activeItems = items.filter((item) => !item.cut);
   const cutItems = items.filter((item) => item.cut);
@@ -401,14 +401,14 @@ export function encodeShareParams(payload: SharedTabPayload): string {
 
 export function decodeShareParams(search: string): SharedTabPayload | null {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
-  if (!params.has('i') && !params.has('c') && !params.has('n')) {
+  if (!params.has('i') && !params.has('c') && !params.has('n') && !params.has('r')) {
     return null;
   }
 
   const catalogById = new Map(CATALOG_ITEMS.map((c) => [c.id, c]));
   const name = (params.get('n') ?? '').slice(0, 32);
   const rawRate = Number(params.get('r'));
-  const hourlyRate = Number.isFinite(rawRate) && rawRate > 0 && rawRate <= (currency === 'INR' ? 500000 : 5000) ? rawRate : 32;
+  const hourlyRate = Number.isFinite(rawRate) && rawRate > 0 && rawRate <= (currency === 'INR' ? 500000 : 5000) ? rawRate : currency === 'INR' ? 480 : 32;
 
   const items: TabItem[] = [];
   const seenIds = new Set<string>();
@@ -429,7 +429,7 @@ export function decodeShareParams(search: string): SharedTabPayload | null {
           cut = true;
         } else {
           const parsed = Number(extra);
-          if (Number.isFinite(parsed) && parsed > 0 && parsed <= 10000) {
+          if (Number.isFinite(parsed) && parsed > 0 && parsed <= (currency === 'INR' ? 1000000 : 10000)) {
             price = parsed;
           }
         }
