@@ -383,7 +383,7 @@ export default function App() {
         <div className={view === 'overview' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 items-start' : 'block'} hidden={!['overview','subscriptions','receipt'].includes(view)}>
           <div className="min-w-0" hidden={view === "receipt"}>
             {/* Hero */}
-            <section aria-labelledby="hero-heading" hidden={view !== "overview"}>
+            <section aria-labelledby="hero-heading" hidden={view === "receipt"}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-block -rotate-2 px-2.5 py-1 bg-paper text-ink text-[11px] font-bold tracking-[0.12em] uppercase">
                   Start without an account
@@ -393,7 +393,7 @@ export default function App() {
                 </span>
               </div>
 
-              <h1
+              <h2
                 id="hero-heading"
                 className="mt-4 text-4xl sm:text-5xl leading-tight text-paper text-balance"
               >
@@ -402,7 +402,7 @@ export default function App() {
                   ACTUALLY
                 </span>{' '}
                 COSTS.
-              </h1>
+              </h2>
 
               <p className="mt-5 text-base sm:text-lg text-mute max-w-xl leading-relaxed">
                 Pick your subscriptions and daily habits. We print the receipt. You slash what you
@@ -502,7 +502,7 @@ export default function App() {
               <StatsStrip metrics={metrics} />
             </section>
 
-            <div className="workspace-panel" hidden={view !== "subscriptions"}>
+            <div className="workspace-panel mt-6" hidden={view !== "subscriptions"}>
               <CatalogPanel
                 selectedItems={items}
                 onToggleCatalogItem={handleToggleCatalogItem}
