@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownRight, RotateCcw, Scissors } from 'lucide-react';
+import { RotateCcw, Scissors } from 'lucide-react';
 import { CATALOG_ITEMS, PRESET_PROFILES, currency, currencySymbol } from './data/catalog';
-import { BurnTicker } from './components/BurnTicker';
 import { CatalogPanel } from './components/CatalogPanel';
 import { Header } from './components/Header';
-import { Marquee } from './components/Marquee';
 import { RealityCheck } from './components/RealityCheck';
-import { StatsStrip } from './components/StatsStrip';
 import { ThermalReceipt, type CopiedState } from './components/ThermalReceipt';
 import { burst, celebrate } from './lib/confetti';
 import {
@@ -331,13 +328,10 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen text-paper">
-      <Header onShare={handleShare} muted={muted} onToggleMute={handleToggleMute} />
-      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
-      <div className="hidden sm:block"><Marquee /></div>
-      
-      {currency === "INR" && <p className="text-center text-xs text-mute px-4 py-2">Indian prices are editable estimates; each currency has its own saved tab.</p>}
+      <Header onHome={() => navigate("overview")} onAccount={() => navigate("account")} />
+      <nav aria-label="Workspace navigation" className="workspace-nav"><div className="workspace-nav-inner">{tabs.filter(([id]) => id !== 'account').map(([id,label]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}</div></nav>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-32 lg:pb-20">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
         {/* Shared link banner */}
         {fromSharedLink && (
           <div
@@ -376,43 +370,14 @@ export default function App() {
         )}
 
         <div className="workspace-heading">
-          <div><p className="workspace-eyebrow">YOUR MONEY / YOUR RULES</p><h1>{tabs.find(([id]) => id === view)?.[1]}</h1><p>Understand your recurring costs and decide what stays.</p></div>
-          <button className="workspace-primary" onClick={() => navigate(view === 'subscriptions' ? 'receipt' : 'subscriptions')}>{view === 'subscriptions' ? 'View receipt' : 'Manage subscriptions'}</button>
+          <div><h1>{tabs.find(([id]) => id === view)?.[1]}</h1><p>{{overview:'A clear picture of your recurring spending.',subscriptions:'Choose the services you pay for.',receipt:'Review your costs and share your receipt.',savings:'Explore ways to spend less.',renewals:'Keep track of upcoming payments.',account:'Manage your preferences and data.'}[view]}</p></div>
+          {(view === 'overview' || view === 'subscriptions') && <button className="workspace-primary" onClick={() => navigate(view === 'subscriptions' ? 'receipt' : 'subscriptions')}>{view === 'subscriptions' ? 'Review receipt' : 'Manage subscriptions'}</button>}
         </div>
-        <div className="workspace-metrics">{[['Monthly spending',metrics.activeMonthly],['Annual spending',metrics.activeAnnual],['Monthly savings',metrics.savedMonthly]].map(([label,value]) => <div key={label}><p>{label}</p><strong>{formatCurrency(Number(value))}</strong></div>)}</div>
-        <div className={view === 'overview' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 items-start' : 'block'} hidden={!['overview','subscriptions','receipt'].includes(view)}>
-          <div className="min-w-0" hidden={view === "receipt"}>
+        <div className="workspace-metrics" hidden={view !== "overview"}>{[['Monthly spending',metrics.activeMonthly],['Annual spending',metrics.activeAnnual],['Monthly savings',metrics.savedMonthly]].map(([label,value]) => <div key={label}><p>{label}</p><strong>{formatCurrency(Number(value))}</strong></div>)}</div>
+        <div className={'block'} hidden={!['overview','subscriptions','receipt'].includes(view)}>
+          <div className="min-w-0" hidden={view !== "subscriptions"}>
             {/* Hero */}
-            <section aria-labelledby="hero-heading" hidden={view === "receipt"}>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-block -rotate-2 px-2.5 py-1 bg-paper text-ink text-[11px] font-bold tracking-[0.12em] uppercase">
-                  Start without an account
-                </span>
-                <span className="text-[11px] font-bold tracking-[0.16em] text-mute uppercase">
-                  Personal workspace
-                </span>
-              </div>
-
-              <h2
-                id="hero-heading"
-                className="mt-4 text-4xl sm:text-5xl leading-tight text-paper text-balance"
-              >
-                SEE WHAT YOUR DIGITAL LIFE{' '}
-                <span className="inline-block bg-lime text-ink px-2.5 -rotate-1 sm:px-3">
-                  ACTUALLY
-                </span>{' '}
-                COSTS.
-              </h2>
-
-              <p className="mt-5 text-base sm:text-lg text-mute max-w-xl leading-relaxed">
-                Pick your subscriptions and daily habits. We print the receipt. You slash what you
-                can live without, then show your friends the damage.
-              </p>
-
-              <div className="mt-6">
-                <BurnTicker annual={metrics.activeAnnual} />
-              </div>
-
+            <details className="quiet-details" hidden={view !== "subscriptions"}><summary>Personalize your tab or load an example</summary>
               {/* Personalization */}
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
                 <div>
@@ -499,8 +464,7 @@ export default function App() {
                 </div>
               </div>
 
-              <StatsStrip metrics={metrics} />
-            </section>
+            </details>
 
             <div className="workspace-panel mt-6" hidden={view !== "subscriptions"}>
               <CatalogPanel
@@ -514,7 +478,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view === "subscriptions"}>
+          <div className="min-w-0 max-w-2xl mx-auto w-full" hidden={view !== "receipt"}>
             <ThermalReceipt
               customerName={customerName}
               hourlyRate={hourlyRate}
@@ -535,39 +499,20 @@ export default function App() {
           </div>
         </div>
 
-        <div hidden={view !== 'overview'}><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></div>
+        <section hidden={view !== 'overview'} className="quiet-overview"><div className="workspace-panel"><h2>{metrics.activeCount ? 'Your subscriptions' : 'Start with your subscriptions'}</h2><p className="text-mute mt-2">{metrics.activeCount ? metrics.activeCount + ' active subscriptions and habits in your tab.' : 'Add the services you use to see your monthly spending.'}</p><button className="account-button primary mt-4" onClick={() => navigate('subscriptions')}>{metrics.activeCount ? 'Edit subscriptions' : 'Add subscriptions'}</button></div><details className="quiet-details"><summary>Explore spending insights</summary><RealityCheck metrics={metrics} hourlyRate={hourlyRate} /></details></section>
         <div hidden={view !== 'savings'}><SavingsLab items={items} monthly={metrics.activeMonthly} saved={metrics.savedMonthly} hourlyRate={hourlyRate} /><SubscriptionAudit items={items} /></div>
         <div hidden={view !== 'renewals'}><RenewalPlanner items={items} monthly={metrics.activeMonthly} /></div>
-        <section hidden={view !== 'account'}><CloudControls /></section>
+        <section hidden={view !== 'account'}><CloudControls /><div className="account-card mt-4"><h2 className="font-sans">Sound effects</h2><button className="account-button self-start" aria-pressed={!muted} onClick={handleToggleMute}>{muted ? "Enable sounds" : "Mute sounds"}</button></div></section>
       </main>
 
       <footer className="border-t border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-8 flex flex-wrap items-center justify-between gap-4 text-xs text-mute">
-          <span className="font-display text-xl tracking-wide text-paper">THE TAB</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-8 flex flex-wrap items-center justify-between gap-4 text-xs text-mute">
+          <span className="font-semibold text-paper">The Tab</span>
           <span>Your tab is stored locally. Optional audits send selected subscription details to our server.</span>
           <span>10-year figures assume 8% annual compounding. Math, not financial advice.</span>
         </div>
       </footer>
 
-      {/* Mobile: live total + jump to receipt */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-ink/95 backdrop-blur-md border-t border-line px-4 py-3 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-display text-3xl leading-none text-lime tabular-nums">
-            {formatCurrency(metrics.activeAnnual, 0)}
-            <span className="text-base text-paper ml-1">/YEAR</span>
-          </div>
-          <div className="text-[11px] text-mute mt-1 truncate">
-            {metrics.activeCount} active · {metrics.verdict.stamp}
-          </div>
-        </div>
-        <a
-          href="#receipt-section"
-          className="inline-flex items-center gap-1.5 px-4 h-11 text-sm font-bold text-ink bg-lime rounded-md whitespace-nowrap shrink-0"
-        >
-          <span>See receipt</span>
-          <ArrowDownRight className="w-4 h-4" strokeWidth={2.8} aria-hidden="true" />
-        </a>
-      </div>
     </div>
   );
 }
